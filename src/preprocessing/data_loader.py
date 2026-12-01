@@ -200,8 +200,14 @@ def data_quality_report(df: pd.DataFrame, name: str = "Dataset") -> Dict:
 
 
 def _unique_column_names(names: List[str]) -> List[str]:
-    """Return cleaned names, suffixing later copies of a repeated slug."""
+    """Return cleaned names, suffixing later copies of a repeated slug.
+
+    Generated suffixes must also stay unique against names that already
+    slug to the same string (e.g. 'a' + 'A' would otherwise both collide
+    with a later column literally named 'a_2').
+    """
     used: dict[str, int] = {}
+    taken: set[str] = set()
     unique: List[str] = []
     for raw in names:
         slug = (
@@ -213,8 +219,13 @@ def _unique_column_names(names: List[str]) -> List[str]:
         slug = re.sub(r'[^a-z0-9_]', '', slug).strip('_')
         slug = re.sub(r'_+', '_', slug) or 'column'
         count = used.get(slug, 0) + 1
+        name = slug if count == 1 else f'{slug}_{count}'
+        while name in taken:
+            count += 1
+            name = f'{slug}_{count}'
         used[slug] = count
-        unique.append(slug if count == 1 else f'{slug}_{count}')
+        taken.add(name)
+        unique.append(name)
     return unique
 
 

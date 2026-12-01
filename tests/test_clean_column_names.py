@@ -21,3 +21,17 @@ def test_clean_column_names_suffixes_colliding_slugs() -> None:
     assert list(cleaned.columns) == ["user_name", "user_name_2", "user_name_3", "column"]
     assert list(original.columns) == ["User Name", "user_name", "User-Name", "!!!"]
     assert cleaned.iloc[0].tolist() == [1, 2, 3, 4]
+
+
+def test_clean_column_names_does_not_reuse_a_generated_suffix() -> None:
+    cleaned = clean_column_names(pd.DataFrame({"a": [1], "A": [2], "a_2": [3]}))
+    assert list(cleaned.columns) == ["a", "a_2", "a_2_2"]
+    assert cleaned.columns.is_unique
+    assert cleaned.iloc[0].tolist() == [1, 2, 3]
+
+
+def test_clean_column_names_keeps_an_existing_suffix_unique_when_slugs_collide_later() -> None:
+    cleaned = clean_column_names(pd.DataFrame({"a_2": [1], "a": [2], "A": [3]}))
+    assert list(cleaned.columns) == ["a_2", "a", "a_3"]
+    assert cleaned.columns.is_unique
+    assert cleaned.iloc[0].tolist() == [1, 2, 3]

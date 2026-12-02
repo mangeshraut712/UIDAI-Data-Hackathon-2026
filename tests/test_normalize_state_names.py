@@ -103,3 +103,15 @@ def test_normalize_state_names_treats_ampersand_and_and_alike() -> None:
         "Jammu And Kashmir",
         "Jammu And Kashmir",
     ]
+
+
+def test_ampersand_folded_aliases_do_not_collide() -> None:
+    from src.preprocessing.data_loader import STATE_MAPPING, _alias_key
+
+    keys = _alias_key(pd.Series(list(STATE_MAPPING)))
+    folded: dict[str, set[str]] = {}
+    for key, canonical in zip(keys, STATE_MAPPING.values()):
+        folded.setdefault(key, set()).add(canonical)
+
+    conflicts = {key: values for key, values in folded.items() if len(values) > 1}
+    assert not conflicts, f"aliases collide after folding '&' to 'AND': {conflicts}"

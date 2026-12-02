@@ -125,7 +125,7 @@ UPPER_STATE_MAPPING = {k.upper(): v for k, v in STATE_MAPPING.items()}
 
 
 def _alias_key(names: pd.Series) -> pd.Series:
-    """Upper-case alias key in which "&" and "and" are the same word."""
+    """Upper-case alias key; "&" is spelled "AND", so "&", "and" and "AND" all fold alike."""
     return names.str.upper().str.replace(r'\s*&\s*', ' AND ', regex=True)
 
 

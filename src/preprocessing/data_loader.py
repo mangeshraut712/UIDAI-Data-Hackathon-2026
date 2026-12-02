@@ -124,6 +124,18 @@ INVALID_STATES = {
 UPPER_STATE_MAPPING = {k.upper(): v for k, v in STATE_MAPPING.items()}
 
 
+def _alias_key(names: pd.Series) -> pd.Series:
+    """Upper-case alias key; "&" is spelled "AND", so "&", "and" and "AND" all fold alike."""
+    return names.str.upper().str.replace(r'\s*&\s*', ' AND ', regex=True)
+
+
+# UPPER_STATE_MAPPING with "&" spelled "AND", so "Andaman & Nicobar Islands"
+# and "ANDAMAN AND NICOBAR ISLANDS" resolve to the same canonical state.
+AMPERSAND_FOLDED_STATE_MAPPING = dict(
+    zip(_alias_key(pd.Series(list(UPPER_STATE_MAPPING))), UPPER_STATE_MAPPING.values())
+)
+
+
 def load_data(filepath: Union[str, Path], **kwargs) -> pd.DataFrame:
     """
     Load data from various formats with error handling
@@ -361,7 +373,7 @@ def normalize_state_names(df: pd.DataFrame, state_column: str = 'state') -> pd.D
     # Aliases are listed in a few fixed casings; match any other casing
     # (e.g. "Jammu & Kashmir") case-insensitively.
     df[state_column] = (
-        df[state_column].str.upper().map(UPPER_STATE_MAPPING).fillna(df[state_column])
+        _alias_key(df[state_column]).map(AMPERSAND_FOLDED_STATE_MAPPING).fillna(df[state_column])
     )
     
     # Title case for remaining states (basic normalization)

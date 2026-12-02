@@ -77,3 +77,41 @@ def test_normalize_state_names_is_case_insensitive_for_unlisted_casings() -> Non
     frame = pd.DataFrame({"state": ["KaRnAtAkA", "jAmMu & kAsHmIr", "oRiSsA"]})
     cleaned = normalize_state_names(frame)
     assert list(cleaned["state"]) == ["Karnataka", "Jammu And Kashmir", "Odisha"]
+
+
+def test_normalize_state_names_treats_ampersand_and_and_alike() -> None:
+    frame = pd.DataFrame({
+        "state": [
+            "ANDAMAN & NICOBAR ISLANDS",
+            "Andaman & Nicobar Islands",
+            "Andaman and Nicobar Islands",
+            "DADRA & NAGAR HAVELI",
+            "Dadra and Nagar Haveli",
+            "Jammu & Kashmir",
+            "Jammu and Kashmir",
+        ],
+    })
+
+    cleaned = normalize_state_names(frame)
+
+    assert list(cleaned["state"]) == [
+        "Andaman And Nicobar Islands",
+        "Andaman And Nicobar Islands",
+        "Andaman And Nicobar Islands",
+        "Dadra And Nagar Haveli",
+        "Dadra And Nagar Haveli",
+        "Jammu And Kashmir",
+        "Jammu And Kashmir",
+    ]
+
+
+def test_ampersand_folded_aliases_do_not_collide() -> None:
+    from src.preprocessing.data_loader import STATE_MAPPING, _alias_key
+
+    keys = _alias_key(pd.Series(list(STATE_MAPPING)))
+    folded: dict[str, set[str]] = {}
+    for key, canonical in zip(keys, STATE_MAPPING.values()):
+        folded.setdefault(key, set()).add(canonical)
+
+    conflicts = {key: values for key, values in folded.items() if len(values) > 1}
+    assert not conflicts, f"aliases collide after folding '&' to 'AND': {conflicts}"

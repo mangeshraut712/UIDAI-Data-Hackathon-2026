@@ -1,6 +1,8 @@
 """
 Data preprocessing utilities for UIDAI Hackathon
 """
+from fractions import Fraction
+
 import pandas as pd
 import numpy as np
 import re
@@ -233,9 +235,35 @@ def clean_column_names(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _fill_integer_median(values: pd.Series) -> pd.Series:
+    """Fill gaps without rounding the median or changing observed integers."""
+    observed = values.dropna().to_numpy()
+    left, right = (len(observed) - 1) // 2, len(observed) // 2
+    middle = np.partition(observed, (left, right))
+    # Python integers avoid overflow when adding the two middle values.
+    total = int(middle[left]) + int(middle[right])
+    if total % 2 == 0:
+        return values.fillna(total // 2)
+
+    # Float64 represents integers exactly up to 2**53. For a half-integer
+    # median its odd numerator must fit that range before division by two.
+    limit = 2**53
+    if abs(total) < limit and int(observed.min()) >= -limit and int(observed.max()) <= limit:
+        return values.astype("Float64").fillna(total / 2)
+
+    # A float column would lose precision for large integers or half-integers.
+    result = values.astype(object)
+    result.loc[values.isna()] = Fraction(total, 2)
+    return result
+
+
 def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.DataFrame:
     """
     Handle missing values with various strategies
+
+    For nullable integer columns, fill_median keeps the integer dtype for
+    whole medians. Fractional medians use Float64 when exact, otherwise
+    an object column with a Fraction for each imputed value.
     
     Args:
         df: Input dataframe
@@ -261,10 +289,15 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.Data
         out = df.copy()
         numeric_cols = out.select_dtypes(include=[np.number]).columns
         for col in numeric_cols:
-            median = out[col].median()
-            if pd.isna(median):
+            values = out[col]
+            if values.count() in (0, len(values)):
                 continue
-            out[col] = out[col].fillna(median)
+            if pd.api.types.is_integer_dtype(values.dtype):
+                out[col] = _fill_integer_median(values)
+            else:
+                median = values.median()
+                if not pd.isna(median):
+                    out[col] = values.fillna(median)
         return out
     
     elif strategy == 'fill_mode':

@@ -266,14 +266,15 @@ class PremiumVisualizations:
         fig.suptitle('Unique Insights: Actionable Analytics', 
                      fontsize=18, fontweight='bold', color=COLORS['dark'], y=0.98)
         
-        gs = GridSpec(2, 2, figure=fig, hspace=0.3, wspace=0.25)
+        gs = GridSpec(2, 2, figure=fig, hspace=0.3, wspace=0.55)
         
         # 1. Child enrolment gap analysis
         ax1 = fig.add_subplot(gs[0, 0])
         state_child = self.df_enrol.groupby('state').agg({
             'age_0_5': 'sum', 'total': 'sum'
         })
-        state_child['pct'] = (state_child['age_0_5'] / state_child['total'] * 100).sort_values()
+        state_child['pct'] = state_child['age_0_5'] / state_child['total'] * 100
+        state_child = state_child.sort_values('pct', kind='stable')
         low_child = state_child['pct'].head(15)
         
         colors = plt.cm.Reds(np.linspace(0.3, 0.9, len(low_child)))[::-1]
@@ -591,7 +592,7 @@ class PremiumVisualizations:
         ax1.grid(True, axis='x', alpha=0.3)
         
         # Add value labels for top 10
-        for i in range(-10, 0):
+        for i in range(-min(10, len(state_totals)), 0):
             ax1.text(state_totals.values[i] + state_totals.max()*0.01, 
                     len(state_totals) + i, f'{state_totals.values[i]:,.0f}', 
                     va='center', fontsize=7, fontweight='bold')
@@ -601,7 +602,8 @@ class PremiumVisualizations:
         state_child = self.df_enrol.groupby('state').agg({
             'age_0_5': 'sum', 'total': 'sum'
         })
-        state_child['pct'] = (state_child['age_0_5'] / state_child['total'] * 100).sort_values()
+        state_child['pct'] = state_child['age_0_5'] / state_child['total'] * 100
+        state_child = state_child.sort_values('pct', kind='stable')
         
         colors = plt.cm.RdYlGn(np.linspace(0.2, 0.8, len(state_child)))
         bars = ax2.barh(range(len(state_child)), state_child['pct'].values, color=colors)

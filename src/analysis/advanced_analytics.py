@@ -76,14 +76,23 @@ class AdvancedAnalytics:
         
         # Prepare district-level features
         district_stats = self.df_enrol.groupby(['state', 'district']).agg({
-            'total': ['sum', 'mean', 'std', 'count'],
+            'total': ['sum', 'mean', 'std'],
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum'
         }).reset_index()
         
         district_stats.columns = ['state', 'district', 'total_sum', 'total_mean', 
-                                   'total_std', 'days_active', 'age_0_5', 'age_5_17', 'age_18']
+                                   'total_std', 'age_0_5', 'age_5_17', 'age_18']
+
+        # Rows are one per (date, pincode), so count distinct dates for days_active
+        days_active = (
+            self.df_enrol.groupby(['state', 'district'])['date']
+            .nunique()
+            .rename('days_active')
+            .reset_index()
+        )
+        district_stats = district_stats.merge(days_active, on=['state', 'district'])
         
         # Calculate derived features
         district_stats['child_pct'] = district_stats['age_0_5'] / district_stats['total_sum'] * 100
@@ -246,7 +255,9 @@ class AdvancedAnalytics:
         from sklearn.linear_model import LinearRegression, Ridge
         from sklearn.ensemble import GradientBoostingRegressor
         
-        X = np.arange(len(daily)).reshape(-1, 1)
+        # Calendar-day axis: the daily index has gaps, so row position is not time
+        origin = daily.index.min()
+        X = ((daily.index - origin).days.to_numpy()).reshape(-1, 1)
         y = daily.values
         
         # Multiple models
@@ -281,7 +292,8 @@ class AdvancedAnalytics:
         models[best_model].fit(X, y)
         
         # Future dates
-        future_X = np.arange(len(daily), len(daily) + forecast_days).reshape(-1, 1)
+        last_offset = int((daily.index.max() - origin).days)
+        future_X = np.arange(last_offset + 1, last_offset + 1 + forecast_days).reshape(-1, 1)
         forecast = models[best_model].predict(future_X)
         
         # Confidence intervals (using residual std)

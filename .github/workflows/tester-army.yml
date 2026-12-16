@@ -1,5 +1,7 @@
 name: Synthetic pipeline regression
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   pipeline:
     runs-on: ubuntu-latest

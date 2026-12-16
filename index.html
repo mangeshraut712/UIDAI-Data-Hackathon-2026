@@ -286,7 +286,10 @@
     }
     const charts = Array.from(document.querySelectorAll('#charts .card'), card => ({
       card,
-      tokens: terms(card.innerText)
+      // Keep exact ranges searchable alongside each endpoint.
+      tokens: terms(card.innerText).flatMap(token =>
+        token.includes('-') ? [token, ...token.split('-')] : [token]
+      )
     }));
     function filterCharts() {
       const words = terms(search.value);

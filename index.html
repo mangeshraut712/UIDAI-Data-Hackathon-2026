@@ -280,20 +280,25 @@
   <script>
     const search = document.querySelector('#chart-search');
     const statusText = document.querySelector('#chart-status');
+    function terms(value) {
+      return value.toLowerCase().replace(/[‐‑‒–—−]/g, '-')
+        .match(/\d+-\d+|[\p{L}\p{N}]+\+?/gu) || [];
+    }
     const charts = Array.from(document.querySelectorAll('#charts .card'), card => ({
       card,
-      text: card.innerText.toLowerCase()
+      tokens: terms(card.innerText)
     }));
     function filterCharts() {
-      const words = search.value.toLowerCase().trim().split(/\s+/);
+      const words = terms(search.value);
       let shown = 0;
-      for (const {card, text} of charts) {
-        card.hidden = !words.every(word => text.includes(word));
+      for (const {card, tokens} of charts) {
+        card.hidden = !words.every(word => tokens.some(token => token.startsWith(word)));
         if (!card.hidden) shown++;
       }
       statusText.textContent = shown ? `${shown} of ${charts.length} charts` : 'No charts match. Try a shorter search.';
     }
     search.addEventListener('input', filterCharts);
+    window.addEventListener('pageshow', () => requestAnimationFrame(filterCharts));
     document.querySelector('#clear-search').addEventListener('click', () => {
       search.value = '';
       filterCharts();

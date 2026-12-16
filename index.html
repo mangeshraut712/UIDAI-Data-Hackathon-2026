@@ -28,10 +28,20 @@
     }
     a { color: var(--accent); }
     header {
-      background: linear-gradient(135deg, #0b3d4a 0%, #0f766e 55%, #134e4a 100%);
-      color: #fff;
-      padding: 3.5rem 1.5rem 3rem;
+      background: #102f33;
+      color: white;
+      padding: 2.75rem max(5%, 1rem);
+      border-top: 5px solid #ecae6e;
     }
+    header .wrap { display:grid; gap:2.2rem; grid-template-columns:1.35fr 1fr; align-items:center; }
+    figure { margin:0; padding:1.25rem; border:1px solid #416265; border-radius:12px; background:#183d40; }
+    figcaption { font-size:1.22rem; font-weight:600; }
+    figure p { margin:.6rem 0 0; font-size:.9rem; color:#c3d9d8; }
+    figure b { float:right; font-variant-numeric:tabular-nums; }
+    figure .bar { height:1rem; margin:.35rem 0 1rem; background:#325557; border-radius:3px; }
+    .bar span { display:block; height:100%; background:#75d8be; border-radius:inherit; }
+    .bar .range { background:linear-gradient(to right,#ffbd78 65.52%,#ffdbb7 65.52%); }
+    @media (max-width:790px) { header .wrap {grid-template-columns:1fr; gap:1.4rem} }
     .wrap { max-width: 1100px; margin: 0 auto; }
     .eyebrow {
       letter-spacing: 0.12em;
@@ -42,7 +52,7 @@
     }
     h1 {
       font-family: "IBM Plex Serif", Georgia, serif;
-      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-size: clamp(2rem, 4.3vw, 3.65rem); line-height:1.1; letter-spacing:-.035em;
       margin: 0.6rem 0 0.8rem;
       font-weight: 600;
     }
@@ -58,27 +68,29 @@
     }
     .btn-primary { background: #fff; color: #0b3d4a; }
     .btn-ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45); }
-    main { padding: 2.5rem 1.5rem 4rem; }
+    main { padding: 0 max(4%, 1rem) 4rem; }
     h2 {
       font-family: "IBM Plex Serif", Georgia, serif;
       font-size: 1.45rem;
       margin: 2.2rem 0 0.8rem;
     }
-    p.purpose { max-width: 46rem; color: var(--muted); }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.9rem;
-      margin: 1.5rem 0 0.5rem;
+    .card:hover, .link-card:hover { border-color:var(--accent); }
+    :focus-visible { outline:3px solid #d58027; outline-offset:3px; }
+    dialog { background:var(--card); color:inherit; border:0; border-radius:12px; width:min(96vw,80rem); max-width:96vw; padding:1rem; }
+    dialog::backdrop { background:#06191bec; }
+    body:has(dialog[open]) {overflow:hidden}
+    dialog h2 { margin:0; font-size:1.2rem; }
+    dialog p { margin:.5rem 0; }
+    .controls { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; justify-content:space-between; }
+    dialog button { min-height:44px; background:var(--paper); border:1px solid var(--line); color:var(--ink); padding:.5rem; font:inherit; cursor:pointer; border-radius:6px; }
+    #frame { overflow:auto; max-height:56vh; margin:.6rem 0; }
+    #frame img { display:block; width:100%; max-height:55vh; object-fit:contain; }
+    #frame.zoom img { width:200%; min-width:70rem; max-height:none; }
+    @media(max-width:450px) {
+      .chart-filter label {width:100%}
+      .chart-filter input {flex-basis:9rem}
+      .controls {font-size:.9rem}
     }
-    .stat {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 1rem;
-    }
-    .stat b { display: block; font-size: 1.35rem; }
-    .stat span { color: var(--muted); font-size: 0.85rem; }
     .gallery {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -116,8 +128,8 @@
     .card img {
       width: 100%;
       height: 150px;
-      object-fit: cover;
-      background: #e2e8f0;
+      object-fit: contain;
+      background: #fff;
     }
     .card .meta { padding: 0.75rem 0.9rem 1rem; }
     .card h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
@@ -147,47 +159,28 @@
 <body>
   <header>
     <div class="wrap">
-      <div class="eyebrow">UIDAI Data Hackathon 2026 · Team UIDAI_4879</div>
-      <h1>Unlocking societal trends in Aadhaar enrolment and updates</h1>
-      <p class="lede">
-        This site publishes the analysis outputs from a study of 4.9 million Aadhaar
-        enrolment, demographic-update, and biometric-update records (Mar–Dec 2025).
-        The goal is to surface coverage gaps, capacity strain, and quality issues
-        that UIDAI can act on — not just charts for a submission packet.
-      </p>
-      <div class="actions">
-        <a class="btn btn-primary" href="visualizations/interactive/dashboard.html">Open interactive dashboard</a>
-        <a class="btn btn-ghost" href="reports/report/UIDAI%20Data%20Hackathon%202026%20Report.pdf">Read the report (PDF)</a>
+      <div>
+        <div class="eyebrow">UIDAI Data Hackathon · 2026</div>
+        <h1>Aadhaar enrolment across India</h1>
+        <p class="lede">Explore 4.94 million enrolment and update records from March to December 2025. Compare regional patterns, centre workloads and weekend demand.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#explore">Explore charts ↓</a>
+          <a class="btn btn-ghost" href="visualizations/interactive/dashboard.html">Open dashboard ↗</a>
+        </div>
       </div>
+      <figure>
+        <figcaption>Child share of enrolments</figcaption>
+        <p>National <b>≈65%</b></p>
+        <div class="bar"><span style="width:65%"></span></div>
+        <p>Selected North-East states <b>19–29%</b></p>
+        <div class="bar"><span class="range" style="width:29%"></span></div>
+        <p>The lighter segment shows the range across these states. Shares describe enrolments, not population coverage.</p>
+        <p><a style="color:white" href="reports/report/UIDAI%20Data%20Hackathon%202026%20Report.pdf">Read the study (PDF) ↗</a></p>
+      </figure>
     </div>
   </header>
   <main class="wrap">
-    <h2>Why this analysis exists</h2>
-    <p class="purpose">
-      UIDAI asked participants to find meaningful patterns in official Aadhaar
-      transaction data. This work asks three operational questions: where child
-      enrolment lags, when enrolment centres are under-used, and which districts
-      absorb disproportionate load. Findings are validated with statistical tests
-      and turned into recommendations (weekend service pilots, North-East mobile
-      drives, hotspot capacity).
-    </p>
-    <div class="stats">
-      <div class="stat"><b>4.94M</b><span>records analysed</span></div>
-      <div class="stat"><b>3</b><span>transaction types</span></div>
-      <div class="stat"><b>14</b><span>publication charts</span></div>
-      <div class="stat"><b>7</b><span>priority insights</span></div>
-    </div>
-
-    <h2>Priority findings</h2>
-    <ul class="insights">
-      <li>Child enrolment in several North-East states is 19–29% versus ~65% nationally.</li>
-      <li>Saturday volume is ~62% lower than weekday peaks — roughly 270k extra enrolments per month if weekend service is added in metros.</li>
-      <li>Fifteen districts handle 17% of enrolments (about 93/day vs a 60/day target).</li>
-      <li>Biometric updates outpace demographic updates (~1.4:1), a signal of rework and device quality issues.</li>
-    </ul>
-
-    <h2>Charts</h2>
-    <p class="purpose">Static 300 DPI figures from the analysis pipeline. Click any card to open the full image.</p>
+    <h2 id="explore">Chart library</h2>
     <div class="chart-filter" hidden>
       <label for="chart-search">Find a chart</label>
       <input id="chart-search" type="search" placeholder="Try district, age or weekend" aria-controls="charts">
@@ -253,6 +246,26 @@
       </a>
     </div>
 
+    <dialog aria-labelledby="figure-name">
+      <div class="controls">
+        <div aria-live="polite"><small id="position"></small><h2 id="figure-name"></h2></div>
+        <button type="button" id="close" autofocus>Close</button>
+      </div>
+      <p id="caption"></p>
+      <div id="frame" tabindex="0" role="region" aria-label="Chart image"><img alt=""></div>
+      <div class="controls">
+        <button type="button" id="prev">Previous</button>
+        <button type="button" id="next">Next</button>
+        <button type="button" id="zoom">Zoom in</button>
+        <a id="original">Full image ↗</a>
+      </div>
+    </dialog>
+    <h2>Other findings</h2>
+    <ul class="insights">
+      <li>Saturday volume was about 62% lower than weekday peaks.</li>
+      <li>Fifteen districts handled 17% of enrolments.</li>
+      <li>The study counted about 1.4 biometric updates for each demographic update.</li>
+    </ul>
     <h2>Reports and interactive views</h2>
     <div class="links">
       <div class="link-card">
@@ -309,6 +322,56 @@
     });
     document.querySelector('.chart-filter').hidden = false;
     filterCharts();
+    const viewer = document.querySelector('dialog');
+    if (typeof viewer.showModal === 'function') {
+      const frame = viewer.querySelector('#frame');
+      const image = frame.querySelector('img');
+      const zoom = viewer.querySelector('#zoom');
+      let matches = [];
+      let index = 0;
+      function setZoom(enabled) {
+        frame.classList.toggle('zoom', enabled);
+        zoom.textContent = enabled ? 'Fit chart' : 'Zoom in';
+        frame.scrollTo(0, 0);
+      }
+      function show(offset) {
+        index = (index + offset + matches.length) % matches.length;
+        const card = matches[index];
+        const name = card.querySelector('h3').textContent;
+        viewer.querySelector('#figure-name').textContent = name;
+        viewer.querySelector('#position').textContent = (index + 1) + ' of ' + matches.length;
+        viewer.querySelector('#caption').textContent = card.querySelector('p').textContent;
+        viewer.querySelector('#original').href = card.href;
+        image.alt = name;
+        image.src = card.href;
+        setZoom(false);
+      }
+      for (const {card} of charts) {
+        card.setAttribute('aria-haspopup', 'dialog');
+        card.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+          event.preventDefault();
+          matches = charts.map(item => item.card).filter(item => !item.hidden);
+          index = matches.indexOf(card);
+          if (index < 0) return;
+          for (const button of viewer.querySelectorAll('#prev, #next')) button.disabled = matches.length === 1;
+          show(0);
+          card.focus({preventScroll:true});
+          viewer.showModal();
+        });
+      }
+      viewer.querySelector('#close').onclick = () => viewer.close();
+      viewer.querySelector('#prev').onclick = () => show(-1);
+      viewer.querySelector('#next').onclick = () => show(1);
+      zoom.onclick = () => setZoom(!frame.classList.contains('zoom'));
+      viewer.addEventListener('keydown', event => {
+        if (frame.classList.contains('zoom') || event.altKey || event.metaKey || event.ctrlKey) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          show(event.key === 'ArrowRight' ? 1 : -1);
+        }
+      });
+    }
   </script>
 </body>
 </html>

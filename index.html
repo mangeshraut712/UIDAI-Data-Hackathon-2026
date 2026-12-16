@@ -94,6 +94,25 @@
       display: flex;
       flex-direction: column;
     }
+    .card[hidden] { display: none; }
+    .chart-filter:not([hidden]) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .75rem;
+      margin: 1.25rem 0;
+    }
+    .chart-filter input, .chart-filter button {
+      border: 1px solid var(--muted);
+      border-radius: 8px;
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      padding: .6rem .85rem;
+    }
+    .chart-filter input { flex: 1 1 16rem; min-width: 0; }
+    .chart-filter button { cursor: pointer; color: var(--accent); }
+    .chart-filter span { color: var(--muted); }
     .card img {
       width: 100%;
       height: 150px;
@@ -169,61 +188,67 @@
 
     <h2>Charts</h2>
     <p class="purpose">Static 300 DPI figures from the analysis pipeline. Click any card to open the full image.</p>
-    <div class="gallery">
+    <div class="chart-filter" hidden>
+      <label for="chart-search">Find a chart</label>
+      <input id="chart-search" type="search" placeholder="Try district, age or weekend" aria-controls="charts">
+      <button type="button" id="clear-search">Clear</button>
+      <span role="status" id="chart-status"></span>
+    </div>
+    <div class="gallery" id="charts">
       <a class="card" href="visualizations/infographics/01_executive_summary.png">
-        <img src="visualizations/infographics/01_executive_summary.png" alt="Executive summary infographic">
+        <img loading="lazy" decoding="async" src="visualizations/infographics/01_executive_summary.png" alt="Executive summary infographic">
         <div class="meta"><h3>Executive summary</h3><p>Infographic of the seven insights and recommended actions.</p></div>
       </a>
       <a class="card" href="visualizations/charts/01_temporal_trends.png">
-        <img src="visualizations/charts/01_temporal_trends.png" alt="Temporal trends">
+        <img loading="lazy" decoding="async" src="visualizations/charts/01_temporal_trends.png" alt="Temporal trends">
         <div class="meta"><h3>Temporal trends</h3><p>Daily enrolment volume and rolling averages.</p></div>
       </a>
       <a class="card" href="visualizations/charts/02_geographic_analysis.png">
-        <img src="visualizations/charts/02_geographic_analysis.png" alt="Geographic analysis">
+        <img loading="lazy" decoding="async" src="visualizations/charts/02_geographic_analysis.png" alt="Geographic analysis">
         <div class="meta"><h3>Geographic analysis</h3><p>State-level enrolment and update load.</p></div>
       </a>
       <a class="card" href="visualizations/charts/03_age_demographics.png">
-        <img src="visualizations/charts/03_age_demographics.png" alt="Age demographics">
+        <img loading="lazy" decoding="async" src="visualizations/charts/03_age_demographics.png" alt="Age demographics">
         <div class="meta"><h3>Age demographics</h3><p>0–5, 5–17, and 18+ enrolment shares.</p></div>
       </a>
       <a class="card" href="visualizations/charts/04_unique_insights.png">
-        <img src="visualizations/charts/04_unique_insights.png" alt="Unique insights">
+        <img loading="lazy" decoding="async" src="visualizations/charts/04_unique_insights.png" alt="Unique insights">
         <div class="meta"><h3>Unique insights</h3><p>Weekend gap and other operational anomalies.</p></div>
       </a>
       <a class="card" href="visualizations/charts/05_state_clustering.png">
-        <img src="visualizations/charts/05_state_clustering.png" alt="State clustering">
+        <img loading="lazy" decoding="async" src="visualizations/charts/05_state_clustering.png" alt="State clustering">
         <div class="meta"><h3>State clustering</h3><p>K-means segments of state behaviour.</p></div>
       </a>
       <a class="card" href="visualizations/charts/06_time_series_forecast.png">
-        <img src="visualizations/charts/06_time_series_forecast.png" alt="Time series forecast">
+        <img loading="lazy" decoding="async" src="visualizations/charts/06_time_series_forecast.png" alt="Time series forecast">
         <div class="meta"><h3>Time-series forecast</h3><p>Demand trajectory with high variance.</p></div>
       </a>
       <a class="card" href="visualizations/charts/07_advanced_correlation.png">
-        <img src="visualizations/charts/07_advanced_correlation.png" alt="Correlation matrix">
+        <img loading="lazy" decoding="async" src="visualizations/charts/07_advanced_correlation.png" alt="Correlation matrix">
         <div class="meta"><h3>Correlation matrix</h3><p>Enrolment vs demographic vs biometric updates.</p></div>
       </a>
       <a class="card" href="visualizations/charts/08_geographic_heat_map.png">
-        <img src="visualizations/charts/08_geographic_heat_map.png" alt="Geographic heat map">
+        <img loading="lazy" decoding="async" src="visualizations/charts/08_geographic_heat_map.png" alt="Geographic heat map">
         <div class="meta"><h3>Geographic heat map</h3><p>District hotspots and coverage intensity.</p></div>
       </a>
       <a class="card" href="visualizations/charts/09_india_state_analysis.png">
-        <img src="visualizations/charts/09_india_state_analysis.png" alt="India state analysis">
+        <img loading="lazy" decoding="async" src="visualizations/charts/09_india_state_analysis.png" alt="India state analysis">
         <div class="meta"><h3>India state analysis</h3><p>National map of enrolment patterns.</p></div>
       </a>
       <a class="card" href="visualizations/charts/10_policy_impact_dashboard.png">
-        <img src="visualizations/charts/10_policy_impact_dashboard.png" alt="Policy impact dashboard">
+        <img loading="lazy" decoding="async" src="visualizations/charts/10_policy_impact_dashboard.png" alt="Policy impact dashboard">
         <div class="meta"><h3>Policy impact</h3><p>ROI of weekend pilots and NE drives.</p></div>
       </a>
       <a class="card" href="visualizations/charts/11_tsne_pca_states.png">
-        <img src="visualizations/charts/11_tsne_pca_states.png" alt="t-SNE and PCA">
+        <img loading="lazy" decoding="async" src="visualizations/charts/11_tsne_pca_states.png" alt="t-SNE and PCA">
         <div class="meta"><h3>t-SNE / PCA</h3><p>Low-dimensional state pattern discovery.</p></div>
       </a>
       <a class="card" href="visualizations/charts/12_prophet_forecast.png">
-        <img src="visualizations/charts/12_prophet_forecast.png" alt="Prophet-style forecast">
+        <img loading="lazy" decoding="async" src="visualizations/charts/12_prophet_forecast.png" alt="Prophet-style forecast">
         <div class="meta"><h3>Model-based forecast</h3><p>Seasonal projection of enrolment demand.</p></div>
       </a>
       <a class="card" href="visualizations/charts/13_monte_carlo_simulation.png">
-        <img src="visualizations/charts/13_monte_carlo_simulation.png" alt="Monte Carlo simulation">
+        <img loading="lazy" decoding="async" src="visualizations/charts/13_monte_carlo_simulation.png" alt="Monte Carlo simulation">
         <div class="meta"><h3>Monte Carlo</h3><p>Uncertainty around capacity and uptake.</p></div>
       </a>
     </div>
@@ -252,5 +277,30 @@
       Mangesh Bharat Raut · UIDAI Data Hackathon 2026 · analysis of official UIDAI datasets only.
     </div>
   </footer>
+  <script>
+    const search = document.querySelector('#chart-search');
+    const statusText = document.querySelector('#chart-status');
+    const charts = Array.from(document.querySelectorAll('#charts .card'), card => ({
+      card,
+      text: card.innerText.toLowerCase()
+    }));
+    function filterCharts() {
+      const words = search.value.toLowerCase().trim().split(/\s+/);
+      let shown = 0;
+      for (const {card, text} of charts) {
+        card.hidden = !words.every(word => text.includes(word));
+        if (!card.hidden) shown++;
+      }
+      statusText.textContent = shown ? `${shown} of ${charts.length} charts` : 'No charts match. Try a shorter search.';
+    }
+    search.addEventListener('input', filterCharts);
+    document.querySelector('#clear-search').addEventListener('click', () => {
+      search.value = '';
+      filterCharts();
+      search.focus();
+    });
+    document.querySelector('.chart-filter').hidden = false;
+    filterCharts();
+  </script>
 </body>
 </html>

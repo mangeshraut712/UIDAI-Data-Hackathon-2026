@@ -10,7 +10,6 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
-      scrollbar-gutter: stable;
       --ink: #0f172a;
       --muted: #475569;
       --line: #e2e8f0;
@@ -79,7 +78,7 @@
     :focus-visible { outline:3px solid #d58027; outline-offset:3px; }
     dialog { background:var(--card); color:inherit; border:0; border-radius:12px; width:min(96vw,80rem); max-width:96vw; padding:1rem; }
     dialog::backdrop { background:#06191bec; }
-    body:has(dialog[open]) {overflow:hidden}
+    body:has(dialog[open]) { overflow:hidden; padding-inline-end:var(--scrollbar-width, 0px); }
     dialog h2 { margin:0; font-size:1.2rem; }
     dialog p { margin:.5rem 0; }
     .controls { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; justify-content:space-between; }
@@ -372,6 +371,9 @@
           for (const button of viewer.querySelectorAll('#prev, #next')) button.disabled = matches.length === 1;
           show(0);
           card.focus({preventScroll:true});
+          // Replace the scrollbar with padding so the backdrop reaches the viewport edge.
+          const gutter = window.innerWidth - document.documentElement.clientWidth;
+          document.body.style.setProperty('--scrollbar-width', gutter + 'px');
           viewer.showModal();
         });
       }

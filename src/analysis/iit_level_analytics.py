@@ -32,6 +32,7 @@ from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 import matplotlib.pyplot as plt
 import seaborn as sns
 import warnings
+import inspect
 
 warnings.filterwarnings('ignore')
 
@@ -65,6 +66,7 @@ class IITLevelAnalytics:
         self.base_dir = Path(self.base_dir)
         self._load_data()
         self.output_dir = self.base_dir / 'visualizations' / 'charts'
+        self.output_dir.mkdir(parents=True, exist_ok=True)
     
     def _load_data(self):
         """Load processed datasets"""
@@ -114,7 +116,7 @@ class IITLevelAnalytics:
             n_components=2,
             perplexity=min(10, len(X) - 1),
             random_state=42,
-            n_iter=1000,
+            **({'max_iter': 1000} if 'max_iter' in inspect.signature(TSNE).parameters else {'n_iter': 1000}),
             learning_rate='auto',
             init='pca'
         )
@@ -618,6 +620,6 @@ class IITLevelAnalytics:
 
 
 if __name__ == "__main__":
-    base_dir = Path(__file__).resolve().parents[2]
+    base_dir = Path.cwd()
     analytics = IITLevelAnalytics(base_dir)
     results = analytics.run_all()

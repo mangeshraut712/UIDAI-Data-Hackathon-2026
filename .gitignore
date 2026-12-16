@@ -37,3 +37,8 @@ reports/drafts/*
 # Local agent tooling
 .agents/
 skills-lock.json
+
+
+# Local QA output
+node_modules/
+.e2e/

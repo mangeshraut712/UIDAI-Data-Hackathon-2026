@@ -507,7 +507,7 @@ class ModernDashboard2026:
         fig2_html = fig2.to_html(include_plotlyjs=False, div_id='chart2', full_html=False)
         fig3_html = fig3.to_html(include_plotlyjs=False, div_id='chart3', full_html=False)
         fig4_html = fig4.to_html(include_plotlyjs=False, div_id='chart4', full_html=False)
-        fig5_html = fig5.to_html(include_plotlyjs=False, div_id='chart5', full_html=False)
+        fig5_html = fig5.to_html(include_plotlyjs=False, div_id='chart5', full_html=False, auto_play=False)
         fig6_html = fig6.to_html(include_plotlyjs=False, div_id='chart6', full_html=False)
         fig7_html = fig7.to_html(include_plotlyjs=False, div_id='chart7', full_html=False)
         fig8_html = fig8.to_html(include_plotlyjs=False, div_id='chart8', full_html=False)

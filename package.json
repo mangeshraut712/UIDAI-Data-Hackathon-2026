@@ -1,0 +1,1 @@
+{"name":"uidai-data-hackathon-2026-qa","private":true,"type":"module","scripts":{"test:tester-army":"E2E_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 e2e run","test:tester-army:ci":"E2E_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 e2e run"},"devDependencies":{"e2e":"^0.26.1","playwright":"^1.63.0"}}

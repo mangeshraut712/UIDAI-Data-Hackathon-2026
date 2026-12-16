@@ -10,6 +10,8 @@ from pathlib import Path
 import subprocess
 import threading
 import warnings
+import argparse
+import os
 
 # Silence non-critical library warnings in the main orchestrator
 warnings.filterwarnings('ignore')
@@ -75,7 +77,7 @@ def stream_process(cmd, timeout, emit=print):
     return process.returncode, timed_out.is_set()
 
 
-def execute_module(module_path, description):
+def execute_module(module_path, description, timeout=MODULE_TIMEOUT_SECONDS):
     """Run analysis module and capture output"""
     print(f"\n{C['BOLD']}{C['BLUE']}{'='*80}{C['END']}")
     print(f"{C['BOLD']}RUNNING: {description}{C['END']}")
@@ -86,10 +88,10 @@ def execute_module(module_path, description):
     try:
         # Run with real-time output stream; the timer kills a hung module (NNs need time).
         returncode, timed_out = stream_process(
-            [sys.executable, str(module_path)], MODULE_TIMEOUT_SECONDS
+            [sys.executable, str(module_path)], timeout
         )
         if timed_out:
-            raise subprocess.TimeoutExpired([sys.executable, str(module_path)], MODULE_TIMEOUT_SECONDS)
+            raise subprocess.TimeoutExpired([sys.executable, str(module_path)], timeout)
 
         duration = time.time() - start
         if returncode == 0:
@@ -101,7 +103,7 @@ def execute_module(module_path, description):
             return False
             
     except subprocess.TimeoutExpired:
-        print(f"\n{C['RED']}[TIME] TIMEOUT:{C['END']} {description} exceeded 10 minutes")
+        print(f"\n{C['RED']}[TIME] TIMEOUT:{C['END']} {description} exceeded {timeout:g} seconds")
         return False
     except Exception as e:
         print(f"\n{C['RED']}[ERR] ERROR:{C['END']} {str(e)}")
@@ -117,7 +119,21 @@ def main():
     if not check_environment():
         sys.exit(1)
     
-    base_dir = Path(__file__).parent
+    parser = argparse.ArgumentParser(description="Run UIDAI analysis in a selected data workspace")
+    parser.add_argument('--base-dir', type=Path, default=Path.cwd())
+    parser.add_argument('--timeout', type=float, default=600, help='Positive per-module timeout in seconds')
+    parser.add_argument('--modules', nargs='+', choices=['comprehensive_analysis', 'advanced_analytics',
+        'iit_level_analytics', 'premium_visualizations', 'wow_factor', 'generate_infographic',
+        'interactive_dashboard'])
+    args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
+    workspace = args.base_dir.resolve()
+    if not workspace.is_dir():
+        parser.error('--base-dir must be an existing directory')
+    base_dir = Path(__file__).resolve().parent
+    os.chdir(workspace)
+
     
     # Analysis pipeline configuration
     pipeline = [
@@ -151,16 +167,20 @@ def main():
         ),
     ]
     
+    if args.modules:
+        pipeline = [(path, description) for path, description in pipeline if path.stem in args.modules]
+
     # Execute pipeline
     results = []
     total_start = time.time()
     
     for module_path, description in pipeline:
         if not module_path.exists():
-            print(f"{C['YELLOW']}! Warning: {module_path.name} not found, skipping{C['END']}")
+            print(f"{C['YELLOW']}! Warning: {module_path.name} not found, failed{C['END']}")
+            results.append((description, False))
             continue
         
-        success = execute_module(module_path, description)
+        success = execute_module(module_path, description, args.timeout)
         results.append((description, success))
     
     # Summary

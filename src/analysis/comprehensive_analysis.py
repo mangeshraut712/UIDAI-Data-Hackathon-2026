@@ -409,7 +409,7 @@ class UIDAIAnalyzer:
 
 if __name__ == "__main__":
     # Initialize analyzer
-    analyzer = UIDAIAnalyzer(Path(__file__).resolve().parents[2])
+    analyzer = UIDAIAnalyzer(Path.cwd())
     
     # Run complete analysis
     print(" UIDAI DATA HACKATHON 2026 - COMPREHENSIVE ANALYSIS")

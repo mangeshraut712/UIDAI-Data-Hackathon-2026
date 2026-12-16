@@ -400,8 +400,9 @@ class AdvancedAnalytics:
         
         # 1. Kolmogorov-Smirnov test for normality
         daily_enrol = self.df_enrol.groupby('date')['total'].sum()
-        ks_stat, ks_pval = stats.kstest(daily_enrol, 'norm', 
-                                         args=(daily_enrol.mean(), daily_enrol.std()))
+        ks_stat, ks_pval = stats.kstest(
+            daily_enrol, stats.norm(loc=daily_enrol.mean(), scale=daily_enrol.std()).cdf
+        )
         results['ks_test'] = {'statistic': ks_stat, 'p_value': ks_pval}
         print(f"\n1. Kolmogorov-Smirnov (Normality):")
         print(f"   KS Statistic: {ks_stat:.4f}, p-value: {ks_pval:.4e}")
@@ -493,6 +494,6 @@ class AdvancedAnalytics:
 
 
 if __name__ == "__main__":
-    base_dir = Path(__file__).resolve().parents[2]
+    base_dir = Path.cwd()
     analytics = AdvancedAnalytics(base_dir)
     results = analytics.run_all()

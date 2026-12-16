@@ -309,10 +309,8 @@
     const viewer = document.querySelector('dialog');
     let lastFilter = '';
     function filterCharts() {
-      if (viewer.open && lastFilter !== search.value) {
-        viewer.close();
-        search.focus();
-      }
+      // A history restore can arrive mid-view. Keep that selection stable until close.
+      if (viewer.open) return;
       lastFilter = search.value;
       const words = terms(search.value);
       let shown = 0;
@@ -335,6 +333,12 @@
       const frame = viewer.querySelector('#frame');
       const image = frame.querySelector('img');
       const zoom = viewer.querySelector('#zoom');
+      viewer.addEventListener('close', () => {
+        if (!viewer.open && lastFilter !== search.value) {
+          filterCharts();
+          search.focus();
+        }
+      });
       let matches = [];
       let index = 0;
       function setZoom(enabled) {

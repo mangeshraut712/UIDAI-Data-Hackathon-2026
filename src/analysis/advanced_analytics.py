@@ -20,12 +20,10 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy import stats
-from scipy.cluster.hierarchy import linkage, fcluster, dendrogram
 from sklearn.preprocessing import StandardScaler, RobustScaler
 from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
 from sklearn.ensemble import IsolationForest, RandomForestRegressor
 from sklearn.metrics import silhouette_score, calinski_harabasz_score
-from sklearn.decomposition import PCA
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 import warnings
 

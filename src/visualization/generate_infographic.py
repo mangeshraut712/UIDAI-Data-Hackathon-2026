@@ -7,10 +7,7 @@ Author: Mangesh Raut
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 from matplotlib.patches import FancyBboxPatch, Rectangle, Circle
-from matplotlib.gridspec import GridSpec
-import matplotlib.patheffects as path_effects
 from pathlib import Path
 import warnings
 

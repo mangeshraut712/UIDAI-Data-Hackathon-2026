@@ -21,9 +21,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from matplotlib.colors import LinearSegmentedColormap
-import seaborn as sns
 from pathlib import Path
-import json
 
 # ============================================================================
 # PREMIUM COLOR PALETTE - 2026 MODERN

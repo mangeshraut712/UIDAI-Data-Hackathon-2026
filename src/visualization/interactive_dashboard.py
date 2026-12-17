@@ -6,7 +6,6 @@ Professional, responsive, and fully functional
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
-from plotly.subplots import make_subplots
 from pathlib import Path
 import warnings
 
@@ -186,10 +185,6 @@ class ModernDashboard2026:
         
         return fig
 
-    def create_violin_plot(self):
-        """Labeled Violin Plot: Maintenance Load Analysis"""
-        print("Creating violin plot...")
-        
     def create_violin_plot(self):
         """Lollipop Chart: State Maintenance Load Ranking"""
         print("Creating lollipop chart...")

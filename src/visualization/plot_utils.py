@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
 import numpy as np
-from typing import Optional, List, Tuple
+from typing import Optional, List
 import warnings
 warnings.filterwarnings('ignore')
 

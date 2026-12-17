@@ -7,9 +7,7 @@ Author: Mangesh Raut
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
 from matplotlib.patches import FancyBboxPatch
-import matplotlib.colors as mcolors
 from matplotlib.gridspec import GridSpec
 import seaborn as sns
 from pathlib import Path

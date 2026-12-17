@@ -21,16 +21,14 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scipy import stats
-from scipy.ndimage import gaussian_filter1d
 from sklearn.manifold import TSNE
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.ensemble import GradientBoostingRegressor, VotingRegressor
-from sklearn.linear_model import Ridge, Lasso, ElasticNet
+from sklearn.linear_model import Ridge
 from sklearn.neural_network import MLPRegressor
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 import matplotlib.pyplot as plt
-import seaborn as sns
 import warnings
 import inspect
 

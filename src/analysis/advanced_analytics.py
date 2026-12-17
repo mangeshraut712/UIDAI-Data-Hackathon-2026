@@ -369,12 +369,20 @@ class AdvancedAnalytics:
         train_r2 = r2_score(target, predictions)
         mae = mean_absolute_error(target, predictions)
         
-        n_splits = min(5, len(df) - 1)
+        # Split on distinct dates, not row positions: one date has many pincode
+        # rows with identical features, and none of them may straddle a split.
+        # Each validation fold gets at least two dates so R² is defined.
+        dates = df['date'].drop_duplicates().to_numpy()
+        n_splits = min(5, len(dates) // 2 - 1)
         if n_splits >= 2:
+            date_folds = TimeSeriesSplit(n_splits=n_splits).split(dates)
+            folds = [
+                (np.flatnonzero(df['date'].isin(dates[train]).to_numpy()),
+                 np.flatnonzero(df['date'].isin(dates[test]).to_numpy()))
+                for train, test in date_folds
+            ]
             cv_model = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1, max_depth=10)
-            cv_scores = cross_val_score(
-                cv_model, features, target, cv=TimeSeriesSplit(n_splits=n_splits), scoring='r2'
-            )
+            cv_scores = cross_val_score(cv_model, features, target, cv=folds, scoring='r2')
             r2 = float(np.mean(cv_scores))
         else:
             r2 = float('nan')

@@ -49,9 +49,36 @@ def test_feature_importance_finds_a_real_weekday_signal():
     assert top in {"weekday", "is_weekend"}
 
 
-def test_feature_importance_handles_too_few_rows_for_cv():
-    out = _bare(_daily([10, 20])).feature_importance_analysis()
+def test_feature_importance_handles_too_few_dates_for_cv():
+    out = _bare(_daily([10, 20, 30, 40, 50])).feature_importance_analysis()
     assert np.isnan(out["r2_score"])
+
+
+def test_feature_importance_scores_small_inputs_with_two_dates_per_fold():
+    out = _bare(_daily([100, 110, 90, 105, 95, 20])).feature_importance_analysis()
+    assert not np.isnan(out["r2_score"])
+
+
+def test_cv_folds_never_split_one_date(monkeypatch):
+    seen = []
+    real = aa.cross_val_score
+
+    def spy(model, X, y, cv, scoring):
+        seen.extend(cv)
+        return real(model, X, y, cv=cv, scoring=scoring)
+
+    monkeypatch.setattr(aa, "cross_val_score", spy)
+    df = _daily(list(range(40)), states=("Maharashtra", "Kerala", "Goa"))
+    _bare(df).feature_importance_analysis()
+
+    ordered = df.sort_values("date", kind="mergesort").reset_index(drop=True)
+    assert seen
+    for train, test in seen:
+        train_dates = set(ordered.loc[train, "date"])
+        test_dates = set(ordered.loc[test, "date"])
+        assert not train_dates & test_dates
+        assert max(train_dates) < min(test_dates)
+        assert len(test_dates) >= 2
 
 
 def test_statistical_tests_do_not_add_columns_to_the_data():

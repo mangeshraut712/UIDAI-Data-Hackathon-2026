@@ -327,8 +327,8 @@ class AdvancedAnalytics:
         print(" FEATURE IMPORTANCE ANALYSIS")
         print("="*60)
         
-        # Create features
-        df = self.df_enrol.copy()
+        # Create features (in date order so time-split CV never trains on the future)
+        df = self.df_enrol.sort_values('date', kind='mergesort').reset_index(drop=True)
         df['weekday'] = df['date'].dt.dayofweek
         df['month'] = df['date'].dt.month
         df['day_of_month'] = df['date'].dt.day
@@ -362,19 +362,32 @@ class AdvancedAnalytics:
             bar = "█" * int(row['importance'] * 50)
             print(f"   {row['feature']:30s} {row['importance']:.4f} {bar}")
         
-        # Model performance
+        # Model performance. The training-set fit of a depth-10 forest says
+        # little about predictive power, so report time-split CV as the score.
         from sklearn.metrics import r2_score, mean_absolute_error
         predictions = rf.predict(features)
-        r2 = r2_score(target, predictions)
+        train_r2 = r2_score(target, predictions)
         mae = mean_absolute_error(target, predictions)
         
+        n_splits = min(5, len(df) - 1)
+        if n_splits >= 2:
+            cv_model = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1, max_depth=10)
+            cv_scores = cross_val_score(
+                cv_model, features, target, cv=TimeSeriesSplit(n_splits=n_splits), scoring='r2'
+            )
+            r2 = float(np.mean(cv_scores))
+        else:
+            r2 = float('nan')
+        
         print(f"\n Model Performance:")
-        print(f"   R² Score: {r2:.4f}")
-        print(f"   MAE: {mae:,.0f} enrolments")
+        print(f"   R² (time-split CV): {r2:.4f}")
+        print(f"   R² (training fit):  {train_r2:.4f}")
+        print(f"   MAE (training fit): {mae:,.0f} enrolments")
         
         return {
             'importance': importance,
             'r2_score': r2,
+            'train_r2': train_r2,
             'mae': mae,
             'model': rf
         }

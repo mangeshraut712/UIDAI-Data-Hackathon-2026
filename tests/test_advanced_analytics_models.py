@@ -1,0 +1,54 @@
+import numpy as np
+import pandas as pd
+
+import src.analysis.advanced_analytics as aa
+
+
+def _bare(df_enrol: pd.DataFrame) -> aa.AdvancedAnalytics:
+    """Build the analytics object without reading the parquet files."""
+    obj = aa.AdvancedAnalytics.__new__(aa.AdvancedAnalytics)
+    obj.df_enrol = df_enrol
+    return obj
+
+
+def _daily(totals, states=("Maharashtra",), start="2025-09-01"):
+    rows = []
+    dates = pd.date_range(start, periods=len(totals), freq="D")
+    for date, total in zip(dates, totals):
+        for state in states:
+            rows.append({
+                "date": date,
+                "state": state,
+                "district": "D",
+                "pincode": 1,
+                "age_0_5": total,
+                "age_5_17": 0,
+                "age_18_greater": 0,
+                "total": total,
+            })
+    return pd.DataFrame(rows)
+
+
+def test_feature_importance_reports_out_of_sample_r2_for_noise():
+    rng = np.random.default_rng(0)
+    df = _daily(rng.integers(0, 1000, size=120))
+    out = _bare(df).feature_importance_analysis()
+
+    # A depth-10 forest fits pure noise well in sample, but cannot predict it.
+    assert out["train_r2"] > 0.5
+    assert out["r2_score"] < 0.2
+    assert out["r2_score"] < out["train_r2"]
+
+
+def test_feature_importance_finds_a_real_weekday_signal():
+    totals = [500 if d.dayofweek < 5 else 50 for d in pd.date_range("2025-09-01", periods=140)]
+    out = _bare(_daily(totals)).feature_importance_analysis()
+
+    assert out["r2_score"] > 0.9
+    top = out["importance"].iloc[0]["feature"]
+    assert top in {"weekday", "is_weekend"}
+
+
+def test_feature_importance_handles_too_few_rows_for_cv():
+    out = _bare(_daily([10, 20])).feature_importance_analysis()
+    assert np.isnan(out["r2_score"])

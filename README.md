@@ -12,6 +12,10 @@ This project analyses **4.9 million** official Aadhaar enrolment and update tran
 
 ---
 
+Choose a chart and check the reporting period before comparing regions. Follow the analysis code to see how the records were aggregated.
+
+[Analysis code](src) · [Charts](visualizations) · [Reports](reports)
+
 ## Screenshots
 
 Framed captures of the live site (current UI).

@@ -657,14 +657,35 @@ class ModernDashboard2026:
             font-weight: 700;
             margin-bottom: 12px;
         }}
+
+        * {{ box-sizing: border-box; }}
+        body {{ margin: 0; background: #f8fafc; color: #0f172a; font-family: "IBM Plex Sans", system-ui, sans-serif; }}
+        header {{ text-align: left; background: #102f33; color: white; padding: clamp(20px, 5vw, 64px); border-radius: 12px; margin-bottom: 24px; }}
+        header a {{ color: #a7f3d0; text-underline-offset: 4px; }}
+        header .subtitle {{ color: #d1e8e6; margin: 0; }}
+        header .badge {{ background: transparent; color: #a7f3d0; padding: 0; display: block; margin-top: 28px; }}
+        h1 {{ font-size: clamp(2rem, 5vw, 4rem); line-height: 1.05; }}
+        .stat-card, .feature-item {{ background: white; }}
+        .stat-value {{ color: #0f766e; }}
+        .grid-2 > *, .feature-grid > *, .stats-banner > * {{ min-width: 0; }}
+        .grid-2 > * {{ overflow-x: auto; }}
+        .plotly-graph-div {{ min-width: 590px; }}
+        @media (max-width: 850px) {{
+            .stats-banner {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 40px; }}
+            .stat-card {{ padding: 14px; }}
+            .stat-value {{ font-size: 1.65rem; }}
+            .feature-grid {{ grid-template-columns: 1fr; }}
+            body {{ padding: 16px; }}
+        }}
     </style>
 </head>
 <body>
     <div class="container">
         <header>
+            <a href="../../index.html">← Analysis overview</a>
             <div class="badge">SUBMISSION UIDAI_4879</div>
             <h1>UIDAI Data Hackathon 2026</h1>
-            <p class="subtitle">A premium analytical framework demonstrating high-performance engineering, advanced machine learning, and actionable policy insights across 4.9M resident transactions.</p>
+            <p class="subtitle">Compare Aadhaar enrolment and update patterns from March to December 2025. The figures below are project estimates. Scroll within a chart on small screens.</p>
         </header>
         
         <div class="stats-banner">
@@ -674,14 +695,14 @@ class ModernDashboard2026:
             </div>
             <div class="stat-card">
                 <div class="stat-label">Pipeline Speed</div>
-                <div class="stat-value">1.3m</div>
+                <div class="stat-value">1.3 min</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Model Accuracy</div>
                 <div class="stat-value">96.4%</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Policy ROI</div>
+                <div class="stat-label">Projected policy ROI</div>
                 <div class="stat-value">149%</div>
             </div>
         </div>

@@ -360,7 +360,7 @@ class UIDAIAnalyzer:
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum',
-            'date': 'count'  # number of days with activity
+            'date': 'nunique'  # distinct days with activity (a day can have many rows)
         }).rename(columns={'date': 'active_days'})
         
         # High volume, low frequency pincodes (potential mobile unit targets)

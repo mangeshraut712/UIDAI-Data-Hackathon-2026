@@ -52,3 +52,16 @@ def test_feature_importance_finds_a_real_weekday_signal():
 def test_feature_importance_handles_too_few_rows_for_cv():
     out = _bare(_daily([10, 20])).feature_importance_analysis()
     assert np.isnan(out["r2_score"])
+
+
+def test_statistical_tests_do_not_add_columns_to_the_data():
+    df = _daily([100, 120, 90, 110, 105, 20, 25] * 4, states=("Maharashtra", "Kerala"))
+    columns = list(df.columns)
+    obj = _bare(df)
+
+    results = obj.advanced_statistical_tests()
+
+    assert list(obj.df_enrol.columns) == columns
+    assert results["mann_whitney"]["p_value"] < 0.05
+    assert results["cohens_d"] > 0.8  # weekdays far above weekends
+    assert "kruskal_wallis" in results

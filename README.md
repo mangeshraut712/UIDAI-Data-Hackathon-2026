@@ -44,7 +44,7 @@ Framed captures of the live site (current UI).
 | **Email** | mangeshraut71298@gmail.com |
 | **Phone** | +91 7276819090 |
 | **Location** | Pune, Maharashtra, India |
-| **Website** | [mangeshraut.pro](https://mangeshraut.pro) |
+| **Website** | [Mangesh Raut](https://mangeshraut712.github.io/) |
 
 ---
 
@@ -153,8 +153,8 @@ UIDAI Data Hackathon 2026/
 ### Installation
 
 ```bash
-# Clone or download the project
-cd "UIDAI Data Hackathon 2026"
+git clone https://github.com/mangeshraut712/UIDAI-Data-Hackathon-2026.git
+cd UIDAI-Data-Hackathon-2026
 
 # Create virtual environment
 python3 -m venv .venv
@@ -310,7 +310,7 @@ This project is created for the UIDAI Data Hackathon 2026. All analysis is origi
 
 - 📧 Email: mangeshraut71298@gmail.com
 - 📱 Phone: +91 7276819090
-- 🌐 Website: [mangeshraut.pro](https://mangeshraut.pro)
+- 🌐 Website: [Mangesh Raut](https://mangeshraut712.github.io/)
 - 🆔 Team ID: UIDAI_4879
 
 ---

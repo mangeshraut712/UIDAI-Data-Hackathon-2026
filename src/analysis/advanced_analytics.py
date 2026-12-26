@@ -228,7 +228,8 @@ class AdvancedAnalytics:
         Advanced time series forecasting using:
         - Decomposition (trend, seasonality, residual)
         - Rolling statistics
-        - Confidence intervals
+        - Per-day heuristic bands based on in-sample residuals. The legacy
+          ci_lower and ci_upper keys do not imply a coverage probability.
         - Multiple models comparison
         """
         print("\n" + "="*60)
@@ -252,6 +253,26 @@ class AdvancedAnalytics:
         rolling_mean = daily.rolling(window=7).mean()
         rolling_std = daily.rolling(window=7).std()
         
+        results = {}
+
+        def unavailable(reason):
+            print(f"   Forecast unavailable: {reason}")
+            return {
+                'daily': daily,
+                'rolling_mean': rolling_mean,
+                'forecast': np.array([]),
+                'ci_lower': np.array([]),
+                'ci_upper': np.array([]),
+                'best_model': None,
+                'best_cv_r2': None,
+                'model_results': results,
+            }
+
+        # R² needs two held-out days per fold. Reserve two initial training
+        # days as well, and retain the original five folds from 12 days on.
+        if len(daily) < 6:
+            return unavailable("at least 6 observed days are required")
+
         # Simple forecast using trend extrapolation
         from sklearn.linear_model import LinearRegression, Ridge
         from sklearn.ensemble import GradientBoostingRegressor
@@ -268,15 +289,17 @@ class AdvancedAnalytics:
             'GradientBoosting': GradientBoostingRegressor(n_estimators=100, random_state=42)
         }
         
-        results = {}
         best_model = None
         best_score = float('-inf')
         
-        # Time series cross-validation
-        tscv = TimeSeriesSplit(n_splits=5)
-        
+        tscv = TimeSeriesSplit(n_splits=min(5, len(daily) // 2 - 1))
+
         for name, model in models.items():
             scores = cross_val_score(model, X, y, cv=tscv, scoring='r2')
+            if not np.isfinite(scores).all():
+                results[name] = {'cv_r2': None, 'cv_std': None}
+                print(f"   {name}: CV R² unavailable")
+                continue
             mean_score = scores.mean()
             results[name] = {
                 'cv_r2': mean_score,
@@ -289,6 +312,9 @@ class AdvancedAnalytics:
             
             print(f"   {name}: CV R² = {mean_score:.4f} (±{scores.std():.4f})")
         
+        if best_model is None:
+            return unavailable("no model had finite scores on every fold")
+
         # Fit best model and forecast
         models[best_model].fit(X, y)
         
@@ -297,7 +323,7 @@ class AdvancedAnalytics:
         future_X = np.arange(last_offset + 1, last_offset + 1 + forecast_days).reshape(-1, 1)
         forecast = models[best_model].predict(future_X)
         
-        # Confidence intervals (using residual std)
+        # Descriptive spread only. Do not average endpoints into a CI for the mean.
         residual_std = np.std(y - models[best_model].predict(X))
         ci_lower = forecast - 1.96 * residual_std
         ci_upper = forecast + 1.96 * residual_std
@@ -305,7 +331,7 @@ class AdvancedAnalytics:
         print(f"\n Best Model: {best_model} (R² = {best_score:.4f})")
         print(f"   Forecast Period: {forecast_days} days")
         print(f"   Predicted Average: {forecast.mean():,.0f} enrolments/day")
-        print(f"   95% CI: [{ci_lower.mean():,.0f}, {ci_upper.mean():,.0f}]")
+        print(f"   Daily heuristic band: forecast ± {1.96 * residual_std:,.2f} (1.96 × in-sample residual SD)")
         
         return {
             'daily': daily,

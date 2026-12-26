@@ -27,6 +27,7 @@ from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.ensemble import GradientBoostingRegressor, VotingRegressor
 from sklearn.linear_model import Ridge
 from sklearn.neural_network import MLPRegressor
+from sklearn.metrics import r2_score
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 import matplotlib.pyplot as plt
 import warnings
@@ -49,6 +50,37 @@ COLORS = {
 def day_offsets(dates: pd.Series, origin: pd.Timestamp) -> np.ndarray:
     """Calendar days since origin, so seasonal features keep their phase across missing days."""
     return (pd.to_datetime(dates) - origin).dt.days.to_numpy()
+
+
+def _neural_features(train: DataFrame, validation: DataFrame | None = None):
+    """Learn the state vocabulary and scaling only from the training dates."""
+    states = train.groupby('state', observed=True)['total'].sum().nlargest(10).index
+
+    def matrix(rows):
+        dates = rows['date'].dt
+        weekday = dates.day_of_week
+        return np.column_stack([
+            weekday, dates.month, dates.day, dates.isocalendar().week.astype(int),
+            (weekday >= 5).astype(int),
+            *((rows['state'] == state).astype(int) for state in states),
+        ])
+
+    scaler = MinMaxScaler()
+    features = scaler.fit_transform(matrix(train))
+    held_out = None if validation is None else scaler.transform(matrix(validation))
+    return features, held_out
+
+
+def _neural_folds(rows: DataFrame):
+    """Reserve complete dates for validation, with enough values to score R²."""
+    dates = rows['date'].drop_duplicates().sort_values().to_numpy()
+    if len(dates) < 3:
+        return
+    for earlier, later in TimeSeriesSplit(n_splits=2).split(dates):
+        train = rows.loc[rows['date'].isin(dates[earlier])]
+        validation = rows.loc[rows['date'].isin(dates[later])]
+        if len(validation) >= 2:
+            yield train, validation
 
 
 @dataclass
@@ -509,39 +541,19 @@ class IITLevelAnalytics:
     # =========================================================================
     def neural_network_predictor(self) -> dict:
         """
-        Multi-layer perceptron ensemble for enrolment prediction
-        Shows we can use neural networks when appropriate
+        Evaluate the MLP ensemble on later enrolment dates, then refit on all dates.
+
+        cv_scores and ensemble_r2 are mean held-out R² values, or None when
+        there are too few dates or validation rows for a temporal score.
         """
         print("\n" + "="*60)
         print("NEURAL NETWORK ENSEMBLE PREDICTOR")
         print("="*60)
         
-        # Prepare features - AGGREGATE TO DATE-STATE LEVEL FOR SPEED
-        # Training on 1M rows with MLP is the bottleneck
-        df = self.df_enrol.groupby(['date', 'state'])['total'].sum().reset_index()
-        
-        df['weekday'] = df['date'].dt.dayofweek
-        df['month'] = df['date'].dt.month
-        df['day'] = df['date'].dt.day
-        df['week'] = df['date'].dt.isocalendar().week.astype(int)
-        df['is_weekend'] = (df['weekday'] >= 5).astype(int)
-        
-        # One-hot encode top states
-        top_states = df.groupby('state')['total'].sum().nlargest(10).index
-        for state in top_states:
-            df[f'is_{state.replace(" ", "_")[:10]}'] = (df['state'] == state).astype(int)
-        
-        # Feature columns
-        feature_cols = ['weekday', 'month', 'day', 'week', 'is_weekend'] + \
-                       [col for col in df.columns if col.startswith('is_')]
-        
-        X = df[feature_cols].values
-        y = df['total'].values
-        
-        # Scale features
-        scaler = MinMaxScaler()
-        X_scaled = scaler.fit_transform(X)
-        
+        df = self.df_enrol.groupby(['date', 'state'], observed=True)['total'].sum().reset_index()
+        if df.empty:
+            raise ValueError("Neural prediction requires dated enrolments")
+
         # Neural network ensemble (Optimized for speed)
         mlp_configs = [
             {'hidden_layer_sizes': (32, 16), 'activation': 'relu'},
@@ -549,42 +561,39 @@ class IITLevelAnalytics:
             {'hidden_layer_sizes': (32,), 'activation': 'tanh'},
         ]
         
-        models = []
-        cv_scores = []
-        
-        tscv = TimeSeriesSplit(n_splits=2)  # Reduced splits for speed
-        
-        for i, config in enumerate(mlp_configs):
-            mlp = MLPRegressor(
-                **config,
-                max_iter=200,  # Reduced iterations
-                random_state=42,
-                early_stopping=True,
-                validation_fraction=0.1,
-                n_iter_no_change=10,
-                learning_rate='adaptive'
-            )
-            
-            scores = cross_val_score(mlp, X_scaled, y, cv=tscv, scoring='r2')
-            cv_scores.append(scores.mean())
-            
-            mlp.fit(X_scaled, y)
-            models.append(mlp)
-            
-            print(f"   MLP {i+1} ({config['hidden_layer_sizes']}): R² = {scores.mean():.4f}")
-        
-        # Ensemble prediction
-        predictions = np.mean([m.predict(X_scaled) for m in models], axis=0)
-        ensemble_r2 = 1 - np.sum((y - predictions)**2) / np.sum((y - y.mean())**2)
-        
-        print(f"\n   Ensemble R²: {ensemble_r2:.4f}")
-        
+        def fit_models(rows, features):
+            # Early stopping needs at least two validation samples for R².
+            return [
+                MLPRegressor(
+                    **config, max_iter=200, random_state=42,
+                    early_stopping=len(rows) > 10, validation_fraction=0.1,
+                    n_iter_no_change=10, learning_rate='adaptive',
+                ).fit(features, rows['total'].to_numpy())
+                for config in mlp_configs
+            ]
+
+        scores = []
+        for train, validation in _neural_folds(df):
+            features, held_out = _neural_features(train, validation)
+            fold_models = fit_models(train, features)
+            predictions = [model.predict(held_out) for model in fold_models]
+            predictions.append(np.mean(predictions, axis=0))
+            scores.append([r2_score(validation['total'], pred) for pred in predictions])
+
+        means = np.mean(scores, axis=0).tolist() if scores else [None] * (len(mlp_configs) + 1)
+        labels = [f'MLP {i + 1}' for i in range(len(mlp_configs))] + ['Ensemble']
+        for label, score in zip(labels, means):
+            value = 'unavailable' if score is None else f'{score:.4f}'
+            print(f"   {label} held-out R²: {value}")
+
+        # Only the returned models may use the full observation history.
+        features, _ = _neural_features(df)
         return {
-            'models': models,
-            'cv_scores': cv_scores,
-            'ensemble_r2': ensemble_r2
+            'models': fit_models(df, features),
+            'cv_scores': means[:-1],
+            'ensemble_r2': means[-1],
         }
-    
+
     # =========================================================================
     # RUN ALL ANALYSES
     # =========================================================================

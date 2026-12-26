@@ -104,7 +104,7 @@ class ModernDashboard2026:
             state_data,
             path=['state'],
             values='total',
-            title='<b>Geographic Distribution: Top 25 States</b>',
+            title='<b>Geographic Distribution by State</b>',
             color='total',
             hover_data={'total': ':,'}
         )
@@ -229,7 +229,7 @@ class ModernDashboard2026:
         ))
         
         fig.update_layout(
-            title='<b>High Maintenance States: Updates vs New Enrolments (Top 15)</b>',
+            title='<b>Demographic Updates per New Enrolment by State</b>',
             template='plotly_white',
             height=600,
             xaxis_title='Updates per New Enrolment (Ratio)',
@@ -355,7 +355,7 @@ class ModernDashboard2026:
             df_sun,
             path=['age_group', 'state'],
             values='value',
-            title='<b>Age Distribution Hierarchy: Top 15 States</b>',
+            title='<b>Age Distribution by State</b>',
             color='age_group',
             color_discrete_map={
                 '0-5 years': PRIMARY_COLOR,
@@ -470,7 +470,7 @@ class ModernDashboard2026:
         fig.update_layout(
             height=600,
             font=dict(family='Inter, sans-serif', size=12, color='#000000'),
-            title=dict(text='<b>Animated Timeline: Monthly Enrolments by Top 10 States</b>', 
+            title=dict(text='<b>Monthly Enrolments by State</b>',
                       font=dict(size=20, color='#000000')),
             xaxis_title='State',
             yaxis_title='Enrolments',
@@ -735,7 +735,7 @@ class ModernDashboard2026:
                     {fig1_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Animated monthly evolution highlighting regional growth shifts across the top 10 states.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals.</p>
                     {fig5_html}
                 </div>
             </div>
@@ -745,15 +745,15 @@ class ModernDashboard2026:
             <h2 class="section-title">Geographic & Demographic Profiling</h2>
             <div class="grid-2">
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Tile area represents new enrolments in each of the top 25 states by volume.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Tile area represents new enrolments. The chart includes up to 25 states with the most enrolments.</p>
                     {fig2_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">The inner ring groups enrolments by age. The outer ring shows the contribution of each of the top 15 states within each age group.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">The inner ring groups enrolments by age. The outer ring breaks each age group down by state. The chart includes up to 15 states with the most enrolments.</p>
                     {fig4_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars compare the age mix of all enrolments with the five states recording the most enrolments. Each bar totals 100%.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars show age shares overall and for up to five states ranked by enrolment volume. Each bar totals 100%.</p>
                     {fig7_html}
                 </div>
             </div>

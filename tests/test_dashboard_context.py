@@ -32,6 +32,10 @@ def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, 
     html = (tmp_path / 'dashboard.html').read_text(encoding='utf-8')
     assert 'Original study estimates' in html
     assert 'Stacked bars' in html
+    assert 'up to five states' in html
+    assert 'the top 10 states' not in html
+    assert 'the top 15 states' not in html
+    assert 'the top 25 states' not in html
     assert 'demographic updates per new enrolment' in html
     for claim in ('65% national', '62% dip', 'Bihar and Uttar Pradesh',
                   'Violin distribution', 'Radar profiling', 'Population Share'):

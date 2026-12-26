@@ -339,7 +339,17 @@ class PremiumVisualizations:
         ax4.plot(positions, monthly.values, 'o-', color=COLORS['purple'],
                  linewidth=2.5, markersize=8)
 
-        ticks = np.linspace(0, len(monthly) - 1, min(12, len(monthly)), dtype=int)
+        # Keep the endpoints and leave room for labels even when observations cluster.
+        ticks = [0] if len(positions) else []
+        if len(positions) > 1:
+            spacing = (positions[-1] - positions[0]) / 12
+            for i in range(1, len(positions) - 1):
+                if (positions[i] - positions[ticks[-1]] >= spacing
+                        and positions[-1] - positions[i] >= spacing):
+                    ticks.append(i)
+            ticks.append(len(positions) - 1)
+            if len(ticks) > 12:  # Twelve equal intervals include thirteen endpoints.
+                ticks.pop(len(ticks) // 2)
         label_format = '%b' if monthly.index.year.nunique() == 1 else '%b\n%Y'
         ax4.set_xticks(positions[ticks])
         ax4.set_xticklabels(monthly.index[ticks].strftime(label_format), fontsize=10)

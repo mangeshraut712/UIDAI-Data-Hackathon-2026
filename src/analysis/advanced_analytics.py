@@ -61,7 +61,11 @@ class AdvancedAnalytics:
     # =========================================================================
     def detect_anomalies_isolation_forest(self, contamination: float = 0.05) -> dict:
         """
-        Detect anomalous districts using Isolation Forest
+        Detect anomalous districts using Isolation Forest.
+
+        Only observed state and district pairs with dated enrolments are scored.
+        The mean and standard deviation use totals per active date. Dates with
+        no records do not contribute a zero to either statistic.
         
         This identifies:
         - Districts with unusually high/low enrolments
@@ -72,26 +76,25 @@ class AdvancedAnalytics:
         print(" ANOMALY DETECTION: Isolation Forest")
         print("="*60)
         
-        # Prepare district-level features
-        district_stats = self.df_enrol.groupby(['state', 'district']).agg({
-            'total': ['sum', 'mean', 'std'],
-            'age_0_5': 'sum',
-            'age_5_17': 'sum',
-            'age_18_greater': 'sum'
-        }).reset_index()
-        
-        district_stats.columns = ['state', 'district', 'total_sum', 'total_mean', 
-                                   'total_std', 'age_0_5', 'age_5_17', 'age_18']
-
-        # Rows are one per (date, pincode), so count distinct dates for days_active
-        days_active = (
-            self.df_enrol.groupby(['state', 'district'])['date']
-            .nunique()
-            .rename('days_active')
+        # Count each observed district once per day, regardless of how many
+        # pincodes or source rows contributed to that day's enrolments.
+        keys = ['state', 'district']
+        counts = ['total', 'age_0_5', 'age_5_17', 'age_18_greater']
+        daily = (
+            self.df_enrol.groupby(keys + ['date'], observed=True)[counts]
+            .sum()
             .reset_index()
         )
-        district_stats = district_stats.merge(days_active, on=['state', 'district'])
-        
+        district_stats = daily.groupby(keys, observed=True).agg(
+            total_sum=('total', 'sum'),
+            total_mean=('total', 'mean'),
+            total_std=('total', 'std'),
+            age_0_5=('age_0_5', 'sum'),
+            age_5_17=('age_5_17', 'sum'),
+            age_18=('age_18_greater', 'sum'),
+            days_active=('date', 'size'),
+        ).reset_index()
+
         # Calculate derived features
         district_stats['child_pct'] = district_stats['age_0_5'] / district_stats['total_sum'] * 100
         district_stats['daily_avg'] = district_stats['total_sum'] / district_stats['days_active']

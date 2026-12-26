@@ -331,16 +331,28 @@ class PremiumVisualizations:
         
         # 4. Monthly seasonality
         ax4 = fig.add_subplot(gs[1, 1])
-        self.df_enrol['month'] = pd.to_datetime(self.df_enrol['date']).dt.month
-        monthly = self.df_enrol.groupby('month')['total'].sum()
-        month_names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        
-        ax4.fill_between(monthly.index, monthly.values, alpha=0.3, color=COLORS['purple'])
-        ax4.plot(monthly.index, monthly.values, 'o-', color=COLORS['purple'], 
-                linewidth=2.5, markersize=8)
-        ax4.set_xticks(monthly.index)
-        ax4.set_xticklabels([month_names[m-1] for m in monthly.index], fontsize=10)
+        periods = pd.to_datetime(self.df_enrol['date']).dt.to_period('M')
+        monthly = self.df_enrol.groupby(periods)['total'].sum()
+        # Month ordinals preserve the spacing of gaps without inventing zero totals.
+        positions = monthly.index.asi8
+        ax4.fill_between(positions, monthly.values, alpha=0.3, color=COLORS['purple'])
+        ax4.plot(positions, monthly.values, 'o-', color=COLORS['purple'],
+                 linewidth=2.5, markersize=8)
+
+        # Keep the endpoints and leave room for labels even when observations cluster.
+        ticks = [0] if len(positions) else []
+        if len(positions) > 1:
+            spacing = (positions[-1] - positions[0]) / 12
+            for i in range(1, len(positions) - 1):
+                if (positions[i] - positions[ticks[-1]] >= spacing
+                        and positions[-1] - positions[i] >= spacing):
+                    ticks.append(i)
+            ticks.append(len(positions) - 1)
+            if len(ticks) > 12:  # Twelve equal intervals include thirteen endpoints.
+                ticks.pop(len(ticks) // 2)
+        label_format = '%b' if monthly.index.year.nunique() == 1 else '%b\n%Y'
+        ax4.set_xticks(positions[ticks])
+        ax4.set_xticklabels(monthly.index[ticks].strftime(label_format), fontsize=10)
         ax4.set_ylabel('Total Enrolments', fontsize=11)
         ax4.set_title('Monthly Enrolment Trends\nSeasonal Patterns', 
                      fontsize=12, fontweight='bold', pad=10)

@@ -104,7 +104,7 @@ class ModernDashboard2026:
             state_data,
             path=['state'],
             values='total',
-            title='<b>Geographic Distribution: Top 25 States</b>',
+            title='<b>Geographic Distribution by State</b>',
             color='total',
             hover_data={'total': ':,'}
         )
@@ -229,7 +229,7 @@ class ModernDashboard2026:
         ))
         
         fig.update_layout(
-            title='<b>High Maintenance States: Updates vs New Enrolments (Top 15)</b>',
+            title='<b>Demographic Updates per New Enrolment by State</b>',
             template='plotly_white',
             height=600,
             xaxis_title='Updates per New Enrolment (Ratio)',
@@ -244,23 +244,24 @@ class ModernDashboard2026:
         """Stacked Bar Chart: Demographic Profile Benchmark"""
         print("Creating stacked bar chart...")
         
-        # 1. National Data
-        national_sums = self.df_enrol[['age_0_5', 'age_5_17', 'age_18_greater']].sum()
-        national_pct = (national_sums / national_sums.sum()) * 100
-        
-        # 2. State Data (Top 5)
-        top5 = self.df_enrol.groupby('state')['total'].sum().nlargest(5).index.tolist()
-        state_data = self.df_enrol[self.df_enrol['state'].isin(top5)].groupby('state')[['age_0_5', 'age_5_17', 'age_18_greater']].sum()
-        state_pct = state_data.div(state_data.sum(axis=1), axis=0) * 100
-        
-        # Combine
-        plot_df = pd.DataFrame(index=['National Avg'] + top5)
-        plot_df['Infant (0-5)'] = [national_pct['age_0_5']] + state_pct['age_0_5'].reindex(top5).tolist()
-        plot_df['Youth (5-17)'] = [national_pct['age_5_17']] + state_pct['age_5_17'].reindex(top5).tolist()
-        plot_df['Adult (18+)'] = [national_pct['age_18_greater']] + state_pct['age_18_greater'].reindex(top5).tolist()
-        
+        age_columns = ['age_0_5', 'age_5_17', 'age_18_greater']
+        overall = self.df_enrol[age_columns].sum()
         fig = go.Figure()
-        
+        if overall.sum() == 0:
+            fig.add_annotation(text='No enrolments to compare by age', showarrow=False,
+                               x=0.5, y=0.5, xref='paper', yref='paper')
+            fig.update_xaxes(visible=False)
+            fig.update_yaxes(visible=False)
+            return fig
+
+        # Rank by the same denominator used for the shares. A zero total has no age mix.
+        states = self.df_enrol.groupby('state', observed=True)[age_columns].sum()
+        totals = states.sum(axis=1)
+        top = totals[totals > 0].nlargest(5).index
+        counts = pd.concat([overall.to_frame('All enrolments').T, states.loc[top]])
+        plot_df = counts.div(counts.sum(axis=1), axis=0) * 100
+        plot_df.columns = ['Infant (0-5)', 'Youth (5-17)', 'Adult (18+)']
+
         # Add traces
         colors = ['#00B6AA', '#F9C80E', '#FF4C4C'] # Teal, Yellow, Red
         for i, col in enumerate(plot_df.columns):
@@ -274,10 +275,10 @@ class ModernDashboard2026:
             
         fig.update_layout(
             barmode='stack',
-            title='<b>Demographic Benchmark: State vs National Profile (%)</b>',
+            title='<b>Demographic Benchmark: Age Mix of Enrolments by State</b>',
             template='plotly_white',
             height=600,
-            xaxis_title='Population Share (%)',
+            xaxis_title='Enrolment Share (%)',
             font=dict(family='Inter, sans-serif'),
             legend=dict(orientation="h", y=-0.1, x=0.5, xanchor="center")
         )
@@ -355,7 +356,7 @@ class ModernDashboard2026:
             df_sun,
             path=['age_group', 'state'],
             values='value',
-            title='<b>Age Distribution Hierarchy: Top 15 States</b>',
+            title='<b>Age Distribution by State</b>',
             color='age_group',
             color_discrete_map={
                 '0-5 years': PRIMARY_COLOR,
@@ -470,7 +471,7 @@ class ModernDashboard2026:
         fig.update_layout(
             height=600,
             font=dict(family='Inter, sans-serif', size=12, color='#000000'),
-            title=dict(text='<b>Animated Timeline: Monthly Enrolments by Top 10 States</b>', 
+            title=dict(text='<b>Monthly Enrolments by State</b>',
                       font=dict(size=20, color='#000000')),
             xaxis_title='State',
             yaxis_title='Enrolments',
@@ -685,9 +686,11 @@ class ModernDashboard2026:
             <a href="../../index.html">← Analysis overview</a>
             <div class="badge">SUBMISSION UIDAI_4879</div>
             <h1>UIDAI Data Hackathon 2026</h1>
-            <p class="subtitle">Compare Aadhaar enrolment and update patterns from March to December 2025. The figures below are project estimates. Scroll within a chart on small screens.</p>
+            <p class="subtitle">Explore the enrolments and updates in the supplied data. Scroll within a chart on small screens.</p>
         </header>
         
+        <h2 class="section-title">Original study estimates</h2>
+        <p>The following project metrics and methods refer to the March to December 2025 study. Regenerating the charts leaves these estimates unchanged.</p>
         <div class="stats-banner">
             <div class="stat-card">
                 <div class="stat-label">Dataset Size</div>
@@ -733,7 +736,7 @@ class ModernDashboard2026:
                     {fig1_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Animated monthly evolution highlighting regional growth shifts across the top 10 states.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals.</p>
                     {fig5_html}
                 </div>
             </div>
@@ -743,15 +746,15 @@ class ModernDashboard2026:
             <h2 class="section-title">Geographic & Demographic Profiling</h2>
             <div class="grid-2">
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Hierarchical state-level distribution showing the volume dominance of high-population centers.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Tile area represents new enrolments. The chart includes up to 25 states with the most enrolments.</p>
                     {fig2_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Sunburst analysis of age-state interactions, revealing demographic concentrations in Bihar and Uttar Pradesh.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">The inner ring groups enrolments by age. The outer ring breaks each age group down by state. The chart includes up to 15 states with the most enrolments.</p>
                     {fig4_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Radar profiling of top states across infant, minor, and adult segments.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars show age shares overall and for up to five states ranked by enrolment volume. States with no enrolments are omitted.</p>
                     {fig7_html}
                 </div>
             </div>
@@ -761,34 +764,34 @@ class ModernDashboard2026:
             <h2 class="section-title">Advanced Statistical Deep-Dive</h2>
             <div class="grid-2">
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">3D scatter visualization of state-age vectors, revealing distinct statistical clusters in the UIDAI ecosystem.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Each point shows a state’s enrolment counts across the three age groups.</p>
                     {fig3_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Violin distribution of update-to-enrolment ratios, highlighting states with high maintenance requirements.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">The dots rank up to 15 states by demographic updates per new enrolment. A value of 2 means two updates for each new enrolment.</p>
                     {fig6_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Multi-metric correlation matrix validating the systemic relationships between age segments.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">The matrix compares state totals for new enrolments, demographic updates and biometric updates.</p>
                     {fig8_html}
                 </div>
             </div>
         </section>
 
         <section style="margin-top: 80px;">
-            <h2 class="section-title">Strategic Insights</h2>
+            <h2 class="section-title">Reading the charts</h2>
             <div class="feature-grid">
                 <div class="feature-item">
-                    <h3>Weekend Enrolment Gap</h3>
-                    <p>Saturday/Sunday service pilot could unlock +270,000 enrolments per month, addressing the current 62% dip in facility utilization.</p>
+                    <h3>Enrolment volume</h3>
+                    <p>Daily totals count recorded enrolments. A low total alone cannot tell us how many centres were open that day.</p>
                 </div>
                 <div class="feature-item">
-                    <h3>North-East Child Disparity</h3>
-                    <p>Identified a critical gap in child enrolment (19-29% in NE states vs 65% national), requiring targeted mobile Aadhaar Seva drives.</p>
+                    <h3>Age shares</h3>
+                    <p>For each state, age shares use that state’s total enrolments. The overall bar includes all states in the data. Estimating population coverage requires population data.</p>
                 </div>
                 <div class="feature-item">
-                    <h3>Infrastructure Hotspots</h3>
-                    <p>15 identified districts handle 17% of national load. Expanding permanent infrastructure here reduces system-wide pressure by 35%.</p>
+                    <h3>Update ratios</h3>
+                    <p>Updates can involve people who enrolled in earlier periods, so a state can record more updates than new enrolments.</p>
                 </div>
             </div>
         </section>

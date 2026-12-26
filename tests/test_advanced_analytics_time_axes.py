@@ -63,3 +63,40 @@ def test_forecast_uses_the_calendar_day_axis_across_gaps(monkeypatch):
     out = _bare(df).advanced_time_series_forecast(forecast_days=1)
 
     assert np.isclose(out["forecast"][0], 31.0)
+
+
+def test_isolation_forest_only_scores_observed_district_pairs():
+    data = pd.DataFrame({
+        "state": pd.Categorical(["S1", "S2", "S2"]),
+        "district": pd.Categorical(["D1", "D1", "D2"], categories=["D1", "D2", "unused"]),
+        "date": pd.Timestamp("2025-01-01"),
+        "total": [10, 20, 30],
+        "age_0_5": [10, 20, 30],
+        "age_5_17": 0,
+        "age_18_greater": 0,
+    })
+    result = _bare(data).detect_anomalies_isolation_forest()["all_districts"]
+    assert sorted(zip(result.state, result.district)) == [
+        ("S1", "D1"), ("S2", "D1"), ("S2", "D2")
+    ]
+    assert (result.days_active == 1).all()
+
+
+def test_isolation_forest_uses_daily_variation_regardless_of_row_splits():
+    def features(parts):
+        rows = []
+        for date, total in [("2025-01-01", 100), ("2025-01-03", 200)]:
+            for fraction in parts:
+                count = total * fraction // 100
+                rows.append((pd.Timestamp(date), "S", "D", count, count, 0, 0))
+        data = pd.DataFrame(rows, columns=[
+            "date", "state", "district", "total", "age_0_5", "age_5_17", "age_18_greater"
+        ])
+        return _bare(data).detect_anomalies_isolation_forest()["all_districts"]
+
+    whole = features([100])
+    split = features([1, 99])
+    assert split.loc[0, "days_active"] == 2
+    assert split.loc[0, "total_mean"] == 150
+    assert np.isclose(split.loc[0, "total_std"], np.std([100, 200], ddof=1))
+    pd.testing.assert_frame_equal(whole, split)

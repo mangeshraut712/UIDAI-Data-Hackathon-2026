@@ -244,23 +244,24 @@ class ModernDashboard2026:
         """Stacked Bar Chart: Demographic Profile Benchmark"""
         print("Creating stacked bar chart...")
         
-        # 1. National Data
-        national_sums = self.df_enrol[['age_0_5', 'age_5_17', 'age_18_greater']].sum()
-        national_pct = (national_sums / national_sums.sum()) * 100
-        
-        # 2. State Data (Top 5)
-        top5 = self.df_enrol.groupby('state')['total'].sum().nlargest(5).index.tolist()
-        state_data = self.df_enrol[self.df_enrol['state'].isin(top5)].groupby('state')[['age_0_5', 'age_5_17', 'age_18_greater']].sum()
-        state_pct = state_data.div(state_data.sum(axis=1), axis=0) * 100
-        
-        # Combine
-        plot_df = pd.DataFrame(index=['All enrolments'] + top5)
-        plot_df['Infant (0-5)'] = [national_pct['age_0_5']] + state_pct['age_0_5'].reindex(top5).tolist()
-        plot_df['Youth (5-17)'] = [national_pct['age_5_17']] + state_pct['age_5_17'].reindex(top5).tolist()
-        plot_df['Adult (18+)'] = [national_pct['age_18_greater']] + state_pct['age_18_greater'].reindex(top5).tolist()
-        
+        age_columns = ['age_0_5', 'age_5_17', 'age_18_greater']
+        overall = self.df_enrol[age_columns].sum()
         fig = go.Figure()
-        
+        if overall.sum() == 0:
+            fig.add_annotation(text='No enrolments to compare by age', showarrow=False,
+                               x=0.5, y=0.5, xref='paper', yref='paper')
+            fig.update_xaxes(visible=False)
+            fig.update_yaxes(visible=False)
+            return fig
+
+        # Rank by the same denominator used for the shares. A zero total has no age mix.
+        states = self.df_enrol.groupby('state', observed=True)[age_columns].sum()
+        totals = states.sum(axis=1)
+        top = totals[totals > 0].nlargest(5).index
+        counts = pd.concat([overall.to_frame('All enrolments').T, states.loc[top]])
+        plot_df = counts.div(counts.sum(axis=1), axis=0) * 100
+        plot_df.columns = ['Infant (0-5)', 'Youth (5-17)', 'Adult (18+)']
+
         # Add traces
         colors = ['#00B6AA', '#F9C80E', '#FF4C4C'] # Teal, Yellow, Red
         for i, col in enumerate(plot_df.columns):
@@ -753,7 +754,7 @@ class ModernDashboard2026:
                     {fig4_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars show age shares overall and for up to five states ranked by enrolment volume. Each bar totals 100%.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars show age shares overall and for up to five states ranked by enrolment volume. States with no enrolments are omitted.</p>
                     {fig7_html}
                 </div>
             </div>

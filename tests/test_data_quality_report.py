@@ -13,11 +13,15 @@ def test_data_quality_report_handles_an_empty_frame():
     assert report["missing_cells"] == 0
 
 
-@pytest.mark.parametrize("state_dtype", ["object", "string", "category"])
-def test_counts_text_and_categorical_identifiers(state_dtype):
+IDENTIFIER_DTYPES = ["object", "string", "string[python]", "string[pyarrow]", "category"]
+
+
+@pytest.mark.parametrize("state_dtype", IDENTIFIER_DTYPES)
+@pytest.mark.parametrize("district_dtype", IDENTIFIER_DTYPES)
+def test_counts_text_and_categorical_identifiers(state_dtype, district_dtype):
     frame = pd.DataFrame({
         "state": pd.Series(["A", "B"], dtype=state_dtype),
-        "district": pd.Series(["North", "South"], dtype="category"),
+        "district": pd.Series(["North", "South"], dtype=district_dtype),
         "date": pd.to_datetime(["2025-03-05", "2025-03-06"]),
         "age_0_5": [10, 20],
     })

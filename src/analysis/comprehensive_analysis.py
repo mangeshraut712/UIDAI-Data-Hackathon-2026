@@ -14,6 +14,7 @@ This script performs deep analysis to uncover winning insights:
 
 import numpy as np
 import pandas as pd
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import sys
 import warnings
@@ -28,6 +29,27 @@ try:
     from src.preprocessing.data_loader import normalize_state_names
 except ImportError:
     from preprocessing.data_loader import normalize_state_names
+
+MAX_COUNT = int(np.iinfo(np.int64).max)
+
+
+def _parse_count(raw):
+    """Avoid float rounding for integer-valued decimal and scientific notation."""
+    if raw.isascii() and raw.isdigit():
+        value = int(raw)
+    else:
+        try:
+            value = Decimal(raw)
+        except InvalidOperation as exc:
+            raise ValueError("invalid count") from exc
+        if not value.is_finite() or value != value.to_integral_value():
+            raise ValueError("expected a whole count")
+    if value < 0:
+        raise ValueError("negative count")
+    if value > MAX_COUNT:
+        raise ValueError("count exceeds int64")
+    return int(value)
+
 
 class UIDAIAnalyzer:
     """Main analysis class for UIDAI hackathon"""
@@ -52,15 +74,35 @@ class UIDAIAnalyzer:
         for name, fields in age_fields.items():
             print(f"\n Loading {name.title()} Data...")
             directory = self.base_dir / 'data' / 'raw' / f'api_data_aadhar_{name}'
-            # Reading straight into int32 can turn a negative count into zero.
             dtypes = {'state': 'category', 'district': 'category', 'pincode': 'int32'}
-            dtypes.update(dict.fromkeys(fields, 'int64'))
+            dtypes.update(dict.fromkeys(fields, 'string'))
             chunks = []
+            total = 0
             for file in sorted(directory.glob('*.csv')):
-                df = pd.read_csv(file, dtype=dtypes, usecols=['date', *dtypes])
+                source = f"{directory.name}/{file.name}"
+                # Project only after parsing: usecols can discard an extra count.
+                try:
+                    df = pd.read_csv(file, dtype=dtypes)
+                except ValueError as error:
+                    raise ValueError(f"{source}: {error}") from error
+                if not isinstance(df.index, pd.RangeIndex):
+                    raise ValueError(f"{source}: more fields than headers")
+                required = ['date', *dtypes]
+                missing = set(required).difference(df.columns)
+                if missing:
+                    raise ValueError(f"{source}: missing columns {sorted(missing)}")
+                df = df.loc[:, required]
                 for field in fields:
-                    if (df[field] < 0).any():
-                        raise ValueError(f"{directory.name}/{file.name}: negative count in {field}")
+                    if df[field].isna().any():
+                        raise ValueError(f"{source}: missing count in {field}")
+                    try:
+                        df[field] = df[field].map(_parse_count).astype('int64')
+                    except ValueError as error:
+                        raise ValueError(f"{source}: {error} in {field}") from error
+                    # Python integers keep the check itself from overflowing.
+                    total += sum(map(int, df[field]))
+                    if total > MAX_COUNT:
+                        raise ValueError(f"{source}: total exceeds int64 in {field}")
                 # Preserve the compact storage for ordinary counts while
                 # allowing downstream age-group sums to fit their dtype.
                 if all(df[field].max() <= np.iinfo(np.int32).max // len(fields) for field in fields):

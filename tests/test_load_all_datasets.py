@@ -106,3 +106,50 @@ def test_large_positive_counts_are_not_truncated(tmp_path):
     enrolment = UIDAIAnalyzer(tmp_path).load_all_datasets()["enrolment"]
     totals = enrolment.age_0_5 + enrolment.age_5_17 + enrolment.age_18_greater
     assert totals.tolist() == [30, 2**31 + 29]
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+@pytest.mark.parametrize("position", ["first", "later", "only"])
+def test_extra_count_cannot_be_silently_dropped(tmp_path, name, position):
+    _write_chunks(tmp_path)
+    path = tmp_path / "data" / "raw" / f"api_data_aadhar_{name}" / "part2.csv"
+    header, row = path.read_text().splitlines()
+    bad = row + ",-5"
+    rows = {"first": [bad, row], "later": [row, bad], "only": [bad]}
+    path.write_text("\n".join([header, *rows[position]]) + "\n")
+    analyzer = UIDAIAnalyzer(tmp_path)
+    with pytest.raises(ValueError, match="part2.csv"):
+        analyzer.load_all_datasets()
+    assert not analyzer.data
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+def test_declared_extra_field_with_quoted_comma(tmp_path, name):
+    _write_chunks(tmp_path)
+    path = tmp_path / "data" / "raw" / f"api_data_aadhar_{name}" / "part2.csv"
+    header, row = path.read_text().splitlines()
+    path.write_text(f'{header},notes\n{row},"Goa, India"\n')
+    data = UIDAIAnalyzer(tmp_path).load_all_datasets()[name]
+    assert "notes" not in data
+    assert data[AGE_FIELDS[name][-1]].tolist() == [15, 15]
+
+
+def test_missing_header_is_named(tmp_path):
+    _write_chunks(tmp_path)
+    path = tmp_path / "data/raw/api_data_aadhar_enrolment/part2.csv"
+    path.write_text(path.read_text().replace("age_0_5", "other"))
+    with pytest.raises(ValueError, match="part2.csv.*age_0_5"):
+        UIDAIAnalyzer(tmp_path).load_all_datasets()
+
+
+@pytest.mark.parametrize("value", ["-1e-324", "0.5", 2**63 - 1])
+def test_rejects_counts_that_round_or_overflow_the_total(tmp_path, value):
+    _write_chunks(tmp_path, "age_0_5", value)
+    with pytest.raises(ValueError, match="part2.csv"):
+        UIDAIAnalyzer(tmp_path).load_all_datasets()
+
+
+def test_integral_decimal_count_keeps_all_digits(tmp_path):
+    _write_chunks(tmp_path, "age_0_5", "9007199254740993.0")
+    data = UIDAIAnalyzer(tmp_path).load_all_datasets()["enrolment"]
+    assert data["age_0_5"].tolist() == [0, 9007199254740993]

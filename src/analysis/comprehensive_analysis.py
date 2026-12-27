@@ -310,7 +310,6 @@ class UIDAIAnalyzer:
         # Calculate totals
         df_enrol['total'] = df_enrol['age_0_5'] + df_enrol['age_5_17'] + df_enrol['age_18_greater']
         df_demo['total'] = df_demo['demo_age_5_17'] + df_demo['demo_age_17_']
-        df_bio['total'] = df_bio['bio_age_5_17'] + df_bio['bio_age_17_']
         
         insights = []
         
@@ -339,13 +338,15 @@ class UIDAIAnalyzer:
             print(f"      {state:25s} {ratio:5.2f}% update rate")
         insights.append(f"High update activity states indicate: {', '.join(update_ratio.index[:3].tolist())}")
         
-        # Insight 3: Biometric Update Gap (5-17 age)
-        print("\n INSIGHT 3: Child-to-Adult Biometric Transition")
-        bio_child_ratio = df_bio['bio_age_5_17'].sum() / df_bio['total'].sum() * 100
-        print(f"   Child (5-17) biometric updates: {bio_child_ratio:.2f}% of total")
-        print(f"   -> This represents children transitioning to adults needing updated biometrics")
-        insights.append(f"Child biometric transition rate: {bio_child_ratio:.2f}%")
-        
+        # Aggregate updates cannot establish individual changes over time.
+        child_updates = df_bio['bio_age_5_17'].sum()
+        total_updates = child_updates + df_bio['bio_age_17_'].sum()
+        share = f"{child_updates / total_updates:.2%}" if total_updates > 0 else "unavailable"
+        biometric_insight = f"Share of biometric updates for ages 5-17: {share}"
+        print("\n INSIGHT 3: Biometric Updates by Age")
+        print(f"   {biometric_insight}")
+        insights.append(biometric_insight)
+
         # Insight 4: District-level Hotspots
         print("\n INSIGHT 4: District Hotspots for Targeted Intervention")
         district_enrol = df_enrol.groupby(['state', 'district'])['total'].sum().sort_values(ascending=False).head(15)

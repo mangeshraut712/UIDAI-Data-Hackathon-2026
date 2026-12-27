@@ -212,6 +212,11 @@ python src/visualization/interactive_dashboard.py
 ![Unique Insights](visualizations/charts/04_unique_insights.png)
 
 ### 5. State Clustering (ML)
+
+State comparisons exclude states with no enrolments. Chart 05 needs four distinct age profiles. Cluster numbers identify groups within the current fit and have no fixed demographic meaning. Comparing four clusters with silhouette and Calinski–Harabasz scores also requires at least five eligible states.
+
+Chart 11 uses age shares and log enrolment totals. If fewer than two distinct profiles remain, the report explains why it skipped the embedding. Use a fresh output directory to avoid confusing an earlier chart with the current run.
+
 ![State Clustering](visualizations/charts/05_state_clustering.png)
 
 ### 6. Time Series Forecast

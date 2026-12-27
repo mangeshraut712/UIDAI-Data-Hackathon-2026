@@ -2,6 +2,7 @@
 
 import pandas as pd
 import pytest
+from plotly.offline import get_plotlyjs
 
 from src.visualization.interactive_dashboard import ModernDashboard2026
 
@@ -30,6 +31,7 @@ def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, 
 
     dashboard.create_dashboard()
     html = (tmp_path / 'dashboard.html').read_text(encoding='utf-8')
+    assert html.count(get_plotlyjs()) == 1
     assert 'Original study estimates' in html
     assert 'Stacked bars' in html
     assert 'up to five states' in html

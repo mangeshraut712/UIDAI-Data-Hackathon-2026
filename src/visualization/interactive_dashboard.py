@@ -499,7 +499,7 @@ class ModernDashboard2026:
         fig8 = self.create_correlation_heatmap()
         
         # Use Plotly's to_html() with full responsiveness
-        fig1_html = fig1.to_html(include_plotlyjs=False, div_id='chart1', full_html=False)
+        fig1_html = fig1.to_html(include_plotlyjs=True, div_id='chart1', full_html=False)
         fig2_html = fig2.to_html(include_plotlyjs=False, div_id='chart2', full_html=False)
         fig3_html = fig3.to_html(include_plotlyjs=False, div_id='chart3', full_html=False)
         fig4_html = fig4.to_html(include_plotlyjs=False, div_id='chart4', full_html=False)
@@ -516,7 +516,6 @@ class ModernDashboard2026:
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UIDAI Data Analysis - Interactive Dashboard 2026</title>
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
         :root {{
             --background: #ffffff;

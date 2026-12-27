@@ -12,6 +12,7 @@ This script performs deep analysis to uncover winning insights:
 6. Predictive analytics
 """
 
+import numpy as np
 import pandas as pd
 from pathlib import Path
 import sys
@@ -42,77 +43,49 @@ class UIDAIAnalyzer:
         print("LOADING UIDAI DATASETS (OPTIMIZED)")
         print("="*80)
 
-        # Optimized data types for memory efficiency
-        dtype_dict = {
-            'state': 'category',
-            'district': 'category',
-            'pincode': 'int32',
-            'age_0_5': 'int32',
-            'age_5_17': 'int32',
-            'age_18_greater': 'int32',
-            'demo_age_5_17': 'int32',
-            'demo_age_17_': 'int32',
-            'bio_age_5_17': 'int32',
-            'bio_age_17_': 'int32'
+        age_fields = {
+            'enrolment': ['age_0_5', 'age_5_17', 'age_18_greater'],
+            'demographic': ['demo_age_5_17', 'demo_age_17_'],
+            'biometric': ['bio_age_5_17', 'bio_age_17_'],
         }
-
-        # Load Enrolment Data with optimization
-        print("\n Loading Enrolment Data...")
-        enrolment_cols = ['date', 'state', 'district', 'pincode', 'age_0_5', 'age_5_17', 'age_18_greater']
-        enrolment_files = sorted((self.base_dir / 'data' / 'raw' / 'api_data_aadhar_enrolment').glob('*.csv'))
-        enrolment_dfs = []
-        for file in enrolment_files:
-            df = pd.read_csv(file, dtype={'state': 'category', 'district': 'category', 'pincode': 'int32',
-                                        'age_0_5': 'int32', 'age_5_17': 'int32', 'age_18_greater': 'int32'},
-                           usecols=enrolment_cols)
-            enrolment_dfs.append(df)
-            print(f"   Loaded {file.name}: {len(df):,} rows")
-        self.data['enrolment'] = pd.concat(enrolment_dfs, ignore_index=True)
-        print(f"\n Total Enrolment Records: {len(self.data['enrolment']):,}")
-
-        # Load Demographic Update Data with optimization
-        print("\n Loading Demographic Update Data...")
-        demo_cols = ['date', 'state', 'district', 'pincode', 'demo_age_5_17', 'demo_age_17_']
-        demo_files = sorted((self.base_dir / 'data' / 'raw' / 'api_data_aadhar_demographic').glob('*.csv'))
-        demo_dfs = []
-        for file in demo_files:
-            df = pd.read_csv(file, dtype={'state': 'category', 'district': 'category', 'pincode': 'int32',
-                                        'demo_age_5_17': 'int32', 'demo_age_17_': 'int32'},
-                           usecols=demo_cols)
-            demo_dfs.append(df)
-            print(f"   Loaded {file.name}: {len(df):,} rows")
-        self.data['demographic'] = pd.concat(demo_dfs, ignore_index=True)
-        print(f"\n Total Demographic Update Records: {len(self.data['demographic']):,}")
-
-        # Load Biometric Update Data with optimization
-        print("\n Loading Biometric Update Data...")
-        bio_cols = ['date', 'state', 'district', 'pincode', 'bio_age_5_17', 'bio_age_17_']
-        bio_files = sorted((self.base_dir / 'data' / 'raw' / 'api_data_aadhar_biometric').glob('*.csv'))
-        bio_dfs = []
-        for file in bio_files:
-            df = pd.read_csv(file, dtype={'state': 'category', 'district': 'category', 'pincode': 'int32',
-                                        'bio_age_5_17': 'int32', 'bio_age_17_': 'int32'},
-                           usecols=bio_cols)
-            bio_dfs.append(df)
-            print(f"   Loaded {file.name}: {len(df):,} rows")
-        self.data['biometric'] = pd.concat(bio_dfs, ignore_index=True)
-        print(f"\n Total Biometric Update Records: {len(self.data['biometric']):,}")
+        datasets = {}
+        for name, fields in age_fields.items():
+            print(f"\n Loading {name.title()} Data...")
+            directory = self.base_dir / 'data' / 'raw' / f'api_data_aadhar_{name}'
+            # Reading straight into int32 can turn a negative count into zero.
+            dtypes = {'state': 'category', 'district': 'category', 'pincode': 'int32'}
+            dtypes.update(dict.fromkeys(fields, 'int64'))
+            chunks = []
+            for file in sorted(directory.glob('*.csv')):
+                df = pd.read_csv(file, dtype=dtypes, usecols=['date', *dtypes])
+                for field in fields:
+                    if (df[field] < 0).any():
+                        raise ValueError(f"{directory.name}/{file.name}: negative count in {field}")
+                # Preserve the compact storage for ordinary counts while
+                # allowing downstream age-group sums to fit their dtype.
+                if all(df[field].max() <= np.iinfo(np.int32).max // len(fields) for field in fields):
+                    df = df.astype(dict.fromkeys(fields, 'int32'))
+                chunks.append(df)
+                print(f"   Loaded {file.name}: {len(df):,} rows")
+            datasets[name] = pd.concat(chunks, ignore_index=True)
+            print(f"\n Total {name.title()} Records: {len(datasets[name]):,}")
 
         # Optimized date conversion
         date_format = '%d-%m-%Y'
-        for key in self.data:
-            self.data[key]['date'] = pd.to_datetime(self.data[key]['date'], format=date_format)
+        for key in datasets:
+            datasets[key]['date'] = pd.to_datetime(datasets[key]['date'], format=date_format)
 
         # Data Quality: Normalize state names (fix duplicates like WESTBENGAL/West Bengal)
         print("\n Normalizing state names...")
-        for key in self.data:
-            self.data[key] = normalize_state_names(self.data[key], 'state')
-            print(f"    {key}: {self.data[key]['state'].nunique()} unique states after normalization")
+        for key in datasets:
+            datasets[key] = normalize_state_names(datasets[key], 'state')
+            print(f"    {key}: {datasets[key]['state'].nunique()} unique states after normalization")
 
         # Memory optimization
-        for key in self.data:
-            self.data[key] = self.data[key].copy()  # Ensure contiguous memory
+        for key in datasets:
+            datasets[key] = datasets[key].copy()  # Ensure contiguous memory
 
+        self.data = datasets
         print(f"\n{'='*80}")
         print(" ALL DATASETS LOADED AND CLEANED SUCCESSFULLY")
         print(f"{'='*80}\n")

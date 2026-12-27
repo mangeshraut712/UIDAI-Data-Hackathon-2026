@@ -129,7 +129,8 @@ UIDAI Data Hackathon 2026/
 │   │   ├── 12_prophet_forecast.png
 │   │   └── 13_monte_carlo_simulation.png
 │   ├── infographics/
-│   │   └── 01_executive_summary.png      # VIP Executive Summary
+│   │   ├── 01_executive_summary.png      # VIP Executive Summary
+│   │   └── 02_key_insights.png           # Key Insights
 │   └── interactive/
 │       └── dashboard.html                # Deployment-ready Plotly dashboard
 │
@@ -174,10 +175,10 @@ python run_analysis.py
 ### Generate Visualizations
 
 ```bash
-# Generate all charts
+# Generate charts and visualizations/infographics/02_key_insights.png
 python src/visualization/premium_visualizations.py
 
-# Generate executive summary infographic
+# Generate visualizations/infographics/01_executive_summary.png for the gallery
 python src/visualization/generate_infographic.py
 
 # Generate interactive dashboard

@@ -636,8 +636,8 @@ class PremiumVisualizations:
         print("   Saved 08_geographic_heat_map.png")
         
     def create_executive_infographic(self):
-        """Create premium executive summary infographic"""
-        print("Creating executive infographic...")
+        """Create the Key Insights chart alongside the separate executive summary."""
+        print("Creating Key Insights infographic...")
         
         output_path = self.base_dir / 'visualizations/infographics'
         output_path.mkdir(parents=True, exist_ok=True)
@@ -734,9 +734,10 @@ class PremiumVisualizations:
                 'UIDAI Data Hackathon 2026 - January 2026',
                 fontsize=9, ha='center', color='#666666')
         
-        plt.savefig(output_path / '01_executive_summary.png', dpi=300, facecolor='#f5f0e6')
+        insights = output_path / '02_key_insights.png'
+        plt.savefig(insights, dpi=300, facecolor='#f5f0e6')
         plt.close()
-        print("   Saved infographics/01_executive_summary.png")
+        print(f"   Saved {insights}")
         
     def run_all(self):
         """Generate all premium visualizations"""

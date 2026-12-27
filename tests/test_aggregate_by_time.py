@@ -16,3 +16,29 @@ def test_aggregate_by_time_counts_rows_and_leaves_input_unchanged():
     assert list(result["count"]) == [2, 1]
     assert str(result.index[0].month) == "1"
     assert str(result.index[1].month) == "2"
+
+
+def test_uidai_dates_match_iso_and_parsed_dates_without_mutation():
+    iso = ["2026-01-07", "2026-01-08", "2026-01-13", "2026-03-02"]
+    raw = ["07-01-2026", "08-01-2026", "13-01-2026", "02-03-2026"]
+    for dates in (raw, pd.Categorical(raw), iso, pd.to_datetime(iso), [raw[0], *iso[1:]]):
+        frame = pd.DataFrame({"date": dates})
+        before = frame.copy()
+        monthly = aggregate_by_time(frame, "date")
+        assert monthly.index.strftime("%Y-%m").tolist() == ["2026-01", "2026-02", "2026-03"]
+        assert monthly["count"].tolist() == [3, 0, 1]
+        pd.testing.assert_frame_equal(frame, before)
+
+
+def test_ambiguous_uidai_dates_are_not_month_first():
+    frame = pd.DataFrame({"date": ["07-01-2026", "08-01-2026"]})
+    daily = aggregate_by_time(frame, "date", "D")
+    assert daily.index.strftime("%Y-%m-%d").tolist() == ["2026-01-07", "2026-01-08"]
+
+
+def test_calendar_end_aliases_keep_the_same_periods():
+    frame = pd.DataFrame({"date": ["12-02-2024", "01-04-2024"]})
+    for alias, months in [("M", [2, 3, 4]), ("Q", [3, 6]), ("Y", [12])]:
+        result = aggregate_by_time(frame, "date", alias)
+        assert result.index.month.tolist() == months
+        pd.testing.assert_frame_equal(result, aggregate_by_time(frame, "date", alias + "E"))

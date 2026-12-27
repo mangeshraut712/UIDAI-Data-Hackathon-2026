@@ -171,6 +171,8 @@ pip install -r requirements.txt
 python run_analysis.py
 ```
 
+The analysis summary reports observed daily and state ranges and compares update counts by age. These are descriptive counts. When a total is zero, the corresponding chart panel explains the gap and the report marks shares with a zero denominator as unavailable. The biometric-to-demographic ratio is also unavailable when demographic updates total zero.
+
 ### Generate Visualizations
 
 ```bash

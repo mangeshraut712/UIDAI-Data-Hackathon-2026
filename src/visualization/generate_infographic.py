@@ -11,6 +11,11 @@ from matplotlib.patches import FancyBboxPatch, Rectangle, Circle
 from pathlib import Path
 import warnings
 
+if __package__:
+    from .dataset_coverage import dataset_coverage
+else:  # Direct script invocation
+    from dataset_coverage import dataset_coverage
+
 warnings.filterwarnings('ignore')
 
 # Premium Color Palette - Modern 2026 Executive Series
@@ -49,10 +54,8 @@ def create_premium_infographic():
     total_enrol = df_enrol['total'].sum()
     total_demo = df_demo['total'].sum()
     total_bio = df_bio['total'].sum()
-    total_records = len(df_enrol) + len(df_demo) + len(df_bio)
-    num_states = df_enrol['state'].nunique()
-    num_districts = df_enrol['district'].nunique()
-    
+    total_records, num_states, num_districts, months = dataset_coverage(df_enrol, df_demo, df_bio)
+
     # Age distribution
     age_0_5 = df_enrol['age_0_5'].sum()
     age_5_17 = df_enrol['age_5_17'].sum()
@@ -87,7 +90,7 @@ def create_premium_infographic():
         ('Records', f'{total_records:,}', 'Total Records', COLORS['secondary']),
         ('States', str(num_states), 'States/UTs', COLORS['success']),
         ('Districts', str(num_districts), 'Districts', COLORS['warning']),
-        ('Months', '10', 'Months', COLORS['purple']),
+        ('Months', months, 'Months with data', COLORS['purple']),
     ]
     
     for i, (icon, value, label, color) in enumerate(metrics):

@@ -237,6 +237,9 @@ python src/visualization/interactive_dashboard.py
 ![Monte Carlo](visualizations/charts/13_monte_carlo_simulation.png)
 
 ### Executive Summary Infographic
+
+The summary and Key Insights cards count records, states, distinct state and district pairs, and calendar months across all three datasets. Months without observations are excluded. If no dates are available the month card shows N/A.
+
 ![Executive Summary](visualizations/infographics/01_executive_summary.png)
 
 ---

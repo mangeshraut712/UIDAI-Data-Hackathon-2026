@@ -13,6 +13,11 @@ import seaborn as sns
 from pathlib import Path
 import warnings
 
+if __package__:
+    from .dataset_coverage import dataset_coverage
+else:  # Direct script invocation
+    from dataset_coverage import dataset_coverage
+
 warnings.filterwarnings('ignore')
 
 # Premium 2026 Color Palette
@@ -652,14 +657,14 @@ class PremiumVisualizations:
         fig.text(0.5, 0.925, 'By Mangesh Raut | Drexel University', 
                 fontsize=12, ha='center', va='top', color='#888888', style='italic')
         
-        # Key metrics boxes
+        records, states, districts, months = dataset_coverage(self.df_enrol, self.df_demo, self.df_bio)
         metrics = [
-            ('Total Records', f'{len(self.df_enrol) + len(self.df_demo) + len(self.df_bio):,}', COLORS['primary']),
-            ('States Covered', '46', COLORS['secondary']),
-            ('Districts', '984', COLORS['accent']),
-            ('Time Period', '10 months', COLORS['purple'])
+            ('Total Records', f'{records:,}', COLORS['primary']),
+            ('States Covered', str(states), COLORS['secondary']),
+            ('Districts', str(districts), COLORS['accent']),
+            ('Months with data', months, COLORS['purple'])
         ]
-        
+
         for i, (label, value, color) in enumerate(metrics):
             x = 0.15 + i * 0.2
             rect = FancyBboxPatch((x-0.07, 0.84), 0.14, 0.06,

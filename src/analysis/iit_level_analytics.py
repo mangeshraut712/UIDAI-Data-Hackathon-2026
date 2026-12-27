@@ -340,8 +340,9 @@ class IITLevelAnalytics:
         ax2 = axes[0, 1]
         weekly_effect = df_ts.groupby('day_of_week')['y'].mean()
         days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-        colors = [COLORS['success'] if i < 5 else COLORS['danger'] for i in range(7)]
-        ax2.bar(days, weekly_effect.values, color=colors, edgecolor='black')
+        labels = [days[i] for i in weekly_effect.index]
+        colors = [COLORS['success'] if i < 5 else COLORS['danger'] for i in weekly_effect.index]
+        ax2.bar(labels, weekly_effect.values, color=colors, edgecolor='black')
         ax2.axhline(y=weekly_effect.mean(), color='black', linestyle='--', label='Average')
         ax2.set_xlabel('Day of Week', fontweight='bold')
         ax2.set_ylabel('Average Enrolments', fontweight='bold')

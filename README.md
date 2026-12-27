@@ -164,6 +164,8 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+The requirements include openpyxl for Excel workbooks. Use `save_processed_data(df, "report.xlsx", format="excel")` and `load_data("report.xlsx")` from `src.preprocessing.data_loader` to write and read an XLSX file. Legacy `.xls` files require a separate reader.
+
 ### Run Analysis
 
 ```bash

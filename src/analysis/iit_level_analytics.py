@@ -390,7 +390,8 @@ class IITLevelAnalytics:
     def monte_carlo_impact_simulation(self, n_simulations: int = 10000) -> dict:
         """
         Monte Carlo simulation to quantify uncertainty in impact estimates
-        This is what separates professional analysis from amateur
+        Assume 10% of released infrastructure capacity becomes new enrolments.
+        Biometric rework is unpriced because there is no conversion to enrolments.
         """
         print("\n" + "="*60)
         print("MONTE CARLO IMPACT SIMULATION")
@@ -422,7 +423,8 @@ class IITLevelAnalytics:
         weekend_boosts = np.maximum(0, np.random.normal(params['weekend_enrolments_boost'][0], params['weekend_enrolments_boost'][1], n_simulations))
         ne_boosts = np.maximum(0, np.random.normal(params['ne_child_coverage_boost'][0], params['ne_child_coverage_boost'][1], n_simulations))
         infra_reductions = np.maximum(0, np.random.normal(params['infrastructure_load_reduction'][0], params['infrastructure_load_reduction'][1], n_simulations))
-        bio_reductions = np.maximum(0, np.random.normal(params['bio_rework_reduction'][0], params['bio_rework_reduction'][1], n_simulations))
+        # Preserve the seeded draw order for the remaining inputs.
+        _bio_reductions = np.maximum(0, np.random.normal(params['bio_rework_reduction'][0], params['bio_rework_reduction'][1], n_simulations))
         current_dailies = np.maximum(0, np.random.normal(params['current_daily_enrolments'][0], params['current_daily_enrolments'][1], n_simulations))
         investments = np.maximum(0, np.random.normal(params['investment_cost_crores'][0], params['investment_cost_crores'][1], n_simulations))
         benefit_pers = np.maximum(0, np.random.normal(params['benefit_per_enrolment_inr'][0], params['benefit_per_enrolment_inr'][1], n_simulations))
@@ -430,7 +432,7 @@ class IITLevelAnalytics:
         # Vectorized Impact Calculation
         weekend_additional = current_dailies * weekend_boosts * 104
         ne_additional = 500000 * ne_boosts
-        efficiency_savings = current_dailies * 365 * (1 - infra_reductions) * 0.1
+        efficiency_savings = current_dailies * 365 * np.minimum(infra_reductions, 1) * 0.1
         
         total_additionals = weekend_additional + ne_additional + efficiency_savings
         benefits = total_additionals * benefit_pers / 1e7
@@ -459,11 +461,11 @@ class IITLevelAnalytics:
         print(f"\n    Simulation Results (n={n_simulations:,}):")
         print(f"\n   Additional Enrolments/Year:")
         print(f"      Mean: {stats_summary['additional_enrolments_annual']['mean']:,.0f}")
-        print(f"      95% CI: [{stats_summary['additional_enrolments_annual']['p5']:,.0f}, {stats_summary['additional_enrolments_annual']['p95']:,.0f}]")
+        print(f"      90% simulation interval: [{stats_summary['additional_enrolments_annual']['p5']:,.0f}, {stats_summary['additional_enrolments_annual']['p95']:,.0f}]")
         
         print(f"\n   ROI Percentage:")
         print(f"      Mean: {stats_summary['roi_percentage']['mean']:.1f}%")
-        print(f"      95% CI: [{stats_summary['roi_percentage']['p5']:.1f}%, {stats_summary['roi_percentage']['p95']:.1f}%]")
+        print(f"      90% simulation interval: [{stats_summary['roi_percentage']['p5']:.1f}%, {stats_summary['roi_percentage']['p95']:.1f}%]")
         print(f"      P(ROI > 100%): {(results['roi_percentage'] > 100).mean()*100:.1f}%")
         
         # Create visualization
@@ -473,13 +475,13 @@ class IITLevelAnalytics:
         ax1 = axes[0, 0]
         ax1.hist(results['roi_percentage'], bins=50, color=COLORS['primary'], 
                 edgecolor='black', alpha=0.7, density=True)
-        ax1.axvline(x=100, color=COLORS['danger'], linestyle='--', linewidth=2, label='Break-even (100%)')
+        ax1.axvline(x=0, color=COLORS['danger'], linestyle='--', linewidth=2, label='Break-even (0%)')
         ax1.axvline(x=stats_summary['roi_percentage']['mean'], color=COLORS['success'], 
                    linestyle='-', linewidth=2, label=f"Mean ({stats_summary['roi_percentage']['mean']:.0f}%)")
         ax1.fill_betweenx([0, ax1.get_ylim()[1]], 
                          stats_summary['roi_percentage']['p5'], 
                          stats_summary['roi_percentage']['p95'],
-                         alpha=0.3, color=COLORS['success'], label='90% CI')
+                         alpha=0.3, color=COLORS['success'], label='90% simulation interval')
         ax1.set_xlabel('ROI (%)', fontweight='bold')
         ax1.set_ylabel('Density', fontweight='bold')
         ax1.set_title('Monte Carlo: ROI Distribution', fontweight='bold')

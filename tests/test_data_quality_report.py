@@ -1,5 +1,6 @@
 """Tests for data_quality_report."""
 import pandas as pd
+import pytest
 
 from src.preprocessing.data_loader import data_quality_report
 
@@ -10,3 +11,19 @@ def test_data_quality_report_handles_an_empty_frame():
     assert report["columns"] == 0
     assert report["missing_percent"] == 0.0
     assert report["missing_cells"] == 0
+
+
+@pytest.mark.parametrize("state_dtype", ["object", "string", "category"])
+def test_counts_text_and_categorical_identifiers(state_dtype):
+    frame = pd.DataFrame({
+        "state": pd.Series(["A", "B"], dtype=state_dtype),
+        "district": pd.Series(["North", "South"], dtype="category"),
+        "date": pd.to_datetime(["2025-03-05", "2025-03-06"]),
+        "age_0_5": [10, 20],
+    })
+
+    report = data_quality_report(frame)
+
+    assert report["categorical_columns"] == 2
+    assert report["numeric_columns"] == 1
+    assert report["datetime_columns"] == 1

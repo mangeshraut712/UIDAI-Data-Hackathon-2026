@@ -480,15 +480,16 @@ class PremiumVisualizations:
                 linewidth=2.5, label='30-Day Moving Avg')
         
         # Simple linear forecast
-        last_30_avg = daily['total'].tail(30).mean()
-        trend = (daily['total'].tail(30).values[-1] - daily['total'].tail(30).values[0]) / 30
-        
+        recent = daily.tail(30)
+        elapsed = (recent['date'].iloc[-1] - recent['date'].iloc[0]).days
+        last = float(recent['total'].iloc[-1])
+        trend = (last - float(recent['total'].iloc[0])) / elapsed if elapsed else 0.0
         forecast_dates = pd.date_range(daily['date'].max(), periods=31, freq='D')[1:]
-        forecast_values = [last_30_avg + trend * i for i in range(30)]
-        
+        forecast_values = np.maximum(0, last + trend * np.arange(1, 31))
+
         ax1.plot(forecast_dates, forecast_values, '--', color=COLORS['gold'], 
                 linewidth=2.5, label='30-Day Forecast')
-        ax1.axvline(daily['date'].max(), color='red', linestyle=':', alpha=0.7, label='Today')
+        ax1.axvline(daily['date'].max(), color='red', linestyle=':', alpha=0.7, label='Last observation')
         
         ax1.set_ylabel('Daily Enrolments', fontsize=12)
         ax1.set_title('Enrolment Trend & Forecast', fontsize=14, fontweight='bold', pad=15)
@@ -504,8 +505,8 @@ class PremiumVisualizations:
         dow_avg = daily.groupby('dow')['total'].mean()
         dow_names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
         
-        colors = [COLORS['primary'] if i < 5 else COLORS['accent'] for i in range(7)]
-        bars = ax2.bar(range(7), dow_avg.values, color=colors, alpha=0.85)
+        colors = [COLORS['primary'] if i < 5 else COLORS['accent'] for i in dow_avg.index]
+        bars = ax2.bar(dow_avg.index, dow_avg.values, color=colors, alpha=0.85)
         ax2.set_xticks(range(7))
         ax2.set_xticklabels(dow_names, fontsize=11)
         ax2.set_ylabel('Average Daily Enrolments', fontsize=12)
@@ -518,17 +519,24 @@ class PremiumVisualizations:
             ax2.text(bar.get_x() + bar.get_width()/2, val + dow_avg.max()*0.02, 
                     f'{val:,.0f}', ha='center', fontsize=10, fontweight='bold')
         
-        # Highlight weekend gap
-        weekend_avg = (dow_avg[5] + dow_avg[6]) / 2
-        weekday_avg = dow_avg[:5].mean()
-        gap_pct = (weekday_avg - weekend_avg) / weekday_avg * 100
-        
-        ax2.annotate(f'Weekend Gap: -{gap_pct:.1f}%\nOpportunity: +{int(weekend_avg * gap_pct/100 * 2):,}/week',
-                    xy=(5.5, weekend_avg), xytext=(5.5, dow_avg.max()*0.8),
-                    fontsize=11, ha='center',
-                    bbox=dict(boxstyle='round,pad=0.5', facecolor='yellow', alpha=0.7),
-                    arrowprops=dict(arrowstyle='->', color='gray'))
-        
+        # Reserve space above the value labels for the weekend comparison.
+        ax2.set_ylim(0, max(1, dow_avg.max() * 1.4))
+        if len(dow_avg) == 7:
+            weekend_avg = dow_avg.loc[[5, 6]].mean()
+            weekday_avg = dow_avg.loc[0:4].mean()
+            difference = weekend_avg - weekday_avg
+            if difference == 0:
+                note = "No weekend gap"
+            else:
+                direction = "Surplus" if difference > 0 else "Shortfall"
+                note = f"{direction}: {2 * abs(difference):,.0f}/week"
+                if weekday_avg > 0:
+                    note += f"\n{difference / weekday_avg:+.1%} vs weekdays"
+        else:
+            note = "Weekend comparison unavailable"
+        ax2.text(0.98, 0.98, note, transform=ax2.transAxes, ha="right", va="top",
+                 bbox=dict(boxstyle="round,pad=0.5", facecolor="yellow", alpha=0.7))
+
         plt.tight_layout(rect=[0, 0, 1, 0.96])
         plt.savefig(self.output_dir / '06_time_series_forecast.png', dpi=300, facecolor='white')
         plt.close()

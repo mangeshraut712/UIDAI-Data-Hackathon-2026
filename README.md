@@ -215,6 +215,8 @@ python src/visualization/interactive_dashboard.py
 ![State Clustering](visualizations/charts/05_state_clustering.png)
 
 ### 6. Time Series Forecast
+When regenerated, chart 06 projects 30 days from the last observed count using the daily slope between the first and last of up to 30 recent observations. It floors projections at zero. The weekly gap compares two weekend days with two days at the weekday average and requires observations for all seven days of the week.
+
 ![Time Series Forecast](visualizations/charts/06_time_series_forecast.png)
 
 ### 7. Correlation Matrix

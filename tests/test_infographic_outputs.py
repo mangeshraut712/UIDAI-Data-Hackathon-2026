@@ -23,7 +23,7 @@ def test_infographic_stages_keep_both_layouts(tmp_path, monkeypatch, summary_fir
         frame.to_parquet(data / f"{name}_combined.parquet")
     charts = PremiumVisualizations()
     charts.load_data()
-    stages = [charts.create_executive_infographic, create_premium_infographic]
+    stages = [charts.create_key_insights, create_premium_infographic]
     if summary_first:
         stages.reverse()
 
@@ -45,3 +45,12 @@ def test_infographic_stages_keep_both_layouts(tmp_path, monkeypatch, summary_fir
     assert {p.name for p in folder.glob("*.png")} == {
         "01_executive_summary.png", "02_key_insights.png",
     }
+
+
+def test_old_infographic_entry_point_still_builds_key_insights(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    monkeypatch.setattr(PremiumVisualizations, "create_key_insights", lambda self: calls.append(self))
+    charts = PremiumVisualizations()
+    charts.create_executive_infographic()
+    assert calls == [charts]

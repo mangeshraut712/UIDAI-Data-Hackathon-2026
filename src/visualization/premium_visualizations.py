@@ -635,7 +635,7 @@ class PremiumVisualizations:
         plt.close()
         print("   Saved 08_geographic_heat_map.png")
         
-    def create_executive_infographic(self):
+    def create_key_insights(self):
         """Create the Key Insights chart alongside the separate executive summary."""
         print("Creating Key Insights infographic...")
         
@@ -739,6 +739,10 @@ class PremiumVisualizations:
         plt.close()
         print(f"   Saved {insights}")
         
+    def create_executive_infographic(self):
+        """Compatibility entry point for the Key Insights chart."""
+        return self.create_key_insights()
+
     def run_all(self):
         """Generate all premium visualizations"""
         print("="*60)
@@ -756,7 +760,7 @@ class PremiumVisualizations:
         self.create_forecast_analysis()
         self.create_correlation_matrix()
         self.create_comparative_heatmap()
-        self.create_executive_infographic()
+        self.create_key_insights()
         
         print("\n" + "="*60)
         print(" ALL PREMIUM VISUALIZATIONS COMPLETE!")

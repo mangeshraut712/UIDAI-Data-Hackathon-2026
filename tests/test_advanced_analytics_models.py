@@ -92,3 +92,18 @@ def test_statistical_tests_do_not_add_columns_to_the_data():
     assert results["mann_whitney"]["p_value"] < 0.05
     assert results["cohens_d"] > 0.8  # weekdays far above weekends
     assert "kruskal_wallis" in results
+
+
+def test_weekend_statistics_give_each_observed_date_one_vote():
+    daily = _daily([100] * 7 + [120] * 7 + [140] * 7 + [100] * 7)
+    weekend = daily["date"].dt.day_of_week >= 5
+    halves = daily.loc[weekend].copy()
+    halves[["total", "age_0_5"]] //= 2
+    split = pd.concat([daily.loc[~weekend], halves, halves], ignore_index=True)
+
+    reference = _bare(daily).advanced_statistical_tests()
+    actual = _bare(split).advanced_statistical_tests()
+
+    assert reference["cohens_d"] == 0
+    for metric in ("mann_whitney", "cohens_d", "levene"):
+        assert actual[metric] == reference[metric]

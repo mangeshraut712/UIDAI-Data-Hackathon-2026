@@ -43,7 +43,8 @@ class ModernDashboard2026:
         print("Creating temporal trends chart...")
         
         # Daily aggregation
-        daily = self.df_enrol.groupby('date')['total'].sum().reset_index()
+        days = pd.to_datetime(self.df_enrol['date']).dt.normalize()
+        daily = self.df_enrol.groupby(days)['total'].sum().reset_index()
         
         fig = go.Figure()
         
@@ -59,12 +60,14 @@ class ModernDashboard2026:
             fillcolor=f'rgba(0, 114, 178, 0.2)'
         ))
         
-        # Add rolling average
-        daily['rolling_7'] = daily['total'].rolling(window=7, center=True).mean()
+        # Leave a gap unless the center date and all six neighbors were observed.
+        daily['rolling_7'] = daily.rolling('7D', on='date', center=True, min_periods=7)['total'].mean()
         fig.add_trace(go.Scatter(
             x=daily['date'].tolist(),
             y=daily['rolling_7'].tolist(),
             name='7-Day Average',
+            # A single complete week between gaps has no connecting line.
+            mode='lines+markers', marker=dict(size=4), connectgaps=False,
             line=dict(color=SECONDARY_COLOR, width=2, dash='dash')
         ))
         
@@ -137,7 +140,11 @@ class ModernDashboard2026:
         # Normalize size for better visibility (ensure min size of 8, max of 40)
         min_size, max_size = 8, 40
         total_values = state_stats['total']
-        normalized_sizes = min_size + (max_size - min_size) * (total_values - total_values.min()) / (total_values.max() - total_values.min())
+        spread = total_values.max() - total_values.min()
+        if spread == 0:
+            normalized_sizes = pd.Series((min_size + max_size) / 2, index=total_values.index)
+        else:
+            normalized_sizes = min_size + (max_size - min_size) * (total_values - total_values.min()) / spread
         
         # Convert all data to Python lists to prevent binary encoding
         fig = go.Figure(data=[go.Scatter3d(
@@ -301,18 +308,21 @@ class ModernDashboard2026:
         print(f"Heatmap Data: {df_sys.shape}")
         
         # 3. Correlation
-        corr = df_sys.corr().fillna(0) # Ensure no NaNs
+        corr = df_sys.corr()
+        # Missing coefficients must not share the color for a measured zero.
+        values = corr.astype(object).where(corr.notna(), None).values.tolist()
         print("Corr Matrix:\n", corr)
         
         # Use go.Heatmap for most direct control over rendering
         fig = go.Figure(data=go.Heatmap(
-            z=corr.values.tolist(),
+            z=values,
             x=corr.columns.tolist(),
             y=corr.index.tolist(),
-            colorscale='Viridis',
-            zmin=0, zmax=1, # Correlations are high positive here
+            colorscale='RdBu',
+            zmin=-1, zmax=1,
+            hoverongaps=False,
             xgap=2, ygap=2,
-            text=[[f"{v:.2f}" for v in row] for row in corr.values],
+            text=[["N/A" if v is None else f"{v:z.2f}" for v in row] for row in values],
             texttemplate="%{text}",
             hoverinfo="z+text"
         ))

@@ -529,7 +529,8 @@ def _parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
             continue
         if not any(isinstance(v, Fraction) for v in values):
             continue
-        for row, value in values.items():
+        # All-null chunks have no median and must remain null after concatenation.
+        for row, value in values.dropna().items():
             if isinstance(value, (int, np.integer)):
                 continue
             if isinstance(value, Fraction) and value.denominator == 2:
@@ -541,7 +542,8 @@ def _parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
         # n/2 = (5*n) * 10^-1. Construct directly to avoid context rounding.
         out[name] = values.map(
             lambda v: Decimal(f"{5 * v.numerator}e-1")
-            if isinstance(v, Fraction) else Decimal(int(v))
+            if isinstance(v, Fraction) else Decimal(int(v)),
+            na_action="ignore",
         )
     return out
 

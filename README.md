@@ -164,7 +164,9 @@ with the source filename instead of being rounded into another group.
 
 For joined DataFrames, `handle_missing_values` fills each column independently
 even when labels repeat. Median filling skips nonnumeric columns. Mode filling
-leaves columns with no observed values unchanged.
+leaves columns with no observed values unchanged. If you combine separately
+imputed chunks, Parquet export preserves missing counts from all-null chunks
+alongside exact half-integer medians from other chunks.
 
 ### Installation
 

@@ -259,6 +259,9 @@ Child enrolment shares and demographic updates per 100 enrolments require positi
 ![Age Demographics](visualizations/charts/03_age_demographics.png)
 
 ### 4. Unique Insights
+
+Regenerated weekday charts show exact enrolment totals. N/A means no observations for that weekday, while 0 means an observed total of zero.
+
 ![Unique Insights](visualizations/charts/04_unique_insights.png)
 
 ### 5. State Clustering (ML)

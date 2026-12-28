@@ -544,6 +544,13 @@ class ModernDashboard2026:
         fig7_html = fig7.to_html(include_plotlyjs=False, div_id='chart7', full_html=False)
         fig8_html = fig8.to_html(include_plotlyjs=False, div_id='chart8', full_html=False)
         
+        # A separate data workspace may have no repository landing page.
+        navigation = (
+            '<a href="../../index.html">← Analysis overview</a>'
+            if (self.output_dir.resolve().parent.parent / 'index.html').is_file()
+            else '<a href="#enrolment-dynamics">Jump to charts</a>'
+        )
+
         # Create HTML
         html_content = f"""
 <!DOCTYPE html>
@@ -719,7 +726,7 @@ class ModernDashboard2026:
 <body>
     <div class="container">
         <header>
-            <a href="../../index.html">← Analysis overview</a>
+            {navigation}
             <div class="badge">SUBMISSION UIDAI_4879</div>
             <h1>UIDAI Data Hackathon 2026</h1>
             <p class="subtitle">Explore the enrolments and updates in the supplied data. Scroll within a chart on small screens.</p>
@@ -765,7 +772,7 @@ class ModernDashboard2026:
         </section>
 
         <section>
-            <h2 class="section-title">Aadhaar Enrolment Dynamics</h2>
+            <h2 class="section-title" id="enrolment-dynamics" tabindex="-1">Aadhaar Enrolment Dynamics</h2>
             <div class="grid-2">
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Temporal distribution of enrolments showing daily volume and a 7-day rolling average to identify seasonal patterns and anomalies.</p>

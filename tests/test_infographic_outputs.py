@@ -9,9 +9,12 @@ from src.visualization.generate_infographic import create_premium_infographic
 from src.visualization.premium_visualizations import PremiumVisualizations
 
 
+@pytest.mark.filterwarnings("error:Glyph 8377")
 @pytest.mark.parametrize("summary_first", [False, True])
 def test_infographic_stages_keep_both_layouts(tmp_path, monkeypatch, summary_first):
     monkeypatch.chdir(tmp_path)
+    # The summary must still render the rupee sign when the default font lacks it.
+    monkeypatch.setitem(plt.rcParams, "font.family", ["cmr10"])
     data = Path("data/processed")
     data.mkdir(parents=True)
     frame = pd.DataFrame({

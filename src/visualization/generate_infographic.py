@@ -261,7 +261,10 @@ def create_premium_infographic():
     
     for i, (val, lab, col) in enumerate(roi_metrics):
         x = 0.2 + i * 0.2
-        fig.text(x, 0.095, val, fontsize=18, fontweight='900', color=col, ha='center')
+        # Matplotlib bundles DejaVu Sans with a rupee glyph even when Arial lacks it.
+        family = 'DejaVu Sans' if val.startswith('₹') else None
+        fig.text(x, 0.095, val, fontsize=18, fontweight='900', color=col, ha='center',
+                 fontfamily=family)
         fig.text(x, 0.078, lab, fontsize=9, fontweight='700', color=COLORS['text_muted'], ha='center')
     
     # ========== FOOTER ==========

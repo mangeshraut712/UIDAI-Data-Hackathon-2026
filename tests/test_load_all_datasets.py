@@ -177,3 +177,31 @@ def test_unusable_dates_rejected_with_source_before_reporting_success(
     assert "date" in str(error.value)
     assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out
     assert not analyzer.data
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+@pytest.mark.parametrize("column", ["date", "state", "district", "pincode", "count"])
+def test_duplicate_required_headers_preserve_previous_load(tmp_path, name, column, capsys):
+    _write_chunks(tmp_path)
+    analyzer = UIDAIAnalyzer(tmp_path)
+    previous = analyzer.load_all_datasets()
+    capsys.readouterr()
+    path = tmp_path / "data/raw" / f"api_data_aadhar_{name}" / "part2.csv"
+    field = AGE_FIELDS[name][-1] if column == "count" else column
+    header, row = path.read_text().splitlines()
+    path.write_text(f'\ufeff\n{header},"{field}"\n{row},999\n', encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        analyzer.load_all_datasets()
+    assert f"{path.parent.name}/{path.name}" in str(error.value)
+    assert "duplicate" in str(error.value) and field in str(error.value)
+    assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out
+    assert analyzer.data is previous
+
+
+def test_extra_metadata_and_explicit_numbered_headers_remain_valid(tmp_path):
+    _write_chunks(tmp_path)
+    path = tmp_path / "data/raw/api_data_aadhar_enrolment/part2.csv"
+    header, row = path.read_text().splitlines()
+    path.write_text(f'{header},"notes, raw",age_0_5.1,notes,notes\n{row},extra,777,a,b\n')
+    data = UIDAIAnalyzer(tmp_path).load_all_datasets()
+    assert data["enrolment"]["age_0_5"].tolist() == [0, 0]

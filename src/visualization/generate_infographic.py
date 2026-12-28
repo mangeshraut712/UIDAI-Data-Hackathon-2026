@@ -110,14 +110,14 @@ def create_premium_infographic():
         fig.text(x, 0.843, label, fontsize=10, ha='center', va='center', 
                 color=COLORS['white'], alpha=0.9)
     
-    # ========== DATASET ECO-SYSTEM ==========
-    fig.text(0.1, 0.81, 'DATASET ECO-SYSTEM', 
+    # ========== CURRENT DATASET TOTALS ==========
+    fig.text(0.1, 0.81, 'CURRENT DATASET TOTALS',
             fontsize=14, ha='left', va='top', color=COLORS['primary'], fontweight='900')
     
     datasets = [
-        ('New Enrolments', f'{total_enrol/1e6:.1f}M', 'Acquisition Root', COLORS['secondary']),
-        ('Demographic Updates', f'{total_demo/1e6:.1f}M', 'Lifecycle Mgmt', COLORS['success']),
-        ('Biometric Updates', f'{total_bio/1e6:.1f}M', 'Identity Assurance', COLORS['warning']),
+        ('New Enrolments', f'{total_enrol:,}', 'Acquisition Root', COLORS['secondary']),
+        ('Demographic Updates', f'{total_demo:,}', 'Lifecycle Mgmt', COLORS['success']),
+        ('Biometric Updates', f'{total_bio:,}', 'Identity Assurance', COLORS['warning']),
     ]
     
     for i, (title, value, subtitle, color) in enumerate(datasets):
@@ -139,8 +139,8 @@ def create_premium_infographic():
         fig.text(x + 0.02, 0.748, subtitle, fontsize=9, color=COLORS['text_muted'])
     
     # ========== KEY INSIGHTS SECTION ==========
-    # ========== QUANTIFIED STRATEGIC INSIGHTS ==========
-    fig.text(0.1, 0.71, 'QUANTIFIED STRATEGIC INSIGHTS', 
+    # ========== ORIGINAL STUDY FINDINGS ==========
+    fig.text(0.1, 0.728, 'ORIGINAL STUDY FINDINGS',
             fontsize=14, ha='left', va='top', color=COLORS['primary'], fontweight='900')
     
     insights = [
@@ -151,7 +151,7 @@ def create_premium_infographic():
     ]
     
     for i, (num, title, body, impact, color) in enumerate(insights):
-        y = 0.67 - i * 0.05
+        y = 0.663 - i * 0.049
         
         # Box
         rect = FancyBboxPatch((0.1, y), 0.8, 0.04,
@@ -169,7 +169,7 @@ def create_premium_infographic():
         fig.text(0.88, y + 0.02, impact, fontsize=10, fontweight='bold', color=color, ha='right', va='center')
     
     # ========== TOP 10 STATES BAR CHART ==========
-    fig.text(0.5, 0.52, '----------  TOP 10 STATES BY ENROLMENT  ----------', 
+    fig.text(0.5, 0.514, '----------  TOP 10 STATES BY ENROLMENT  ----------',
             fontsize=12, ha='center', va='top', color=COLORS['primary'], fontweight='bold')
     
     ax_bar = fig.add_axes([0.1, 0.30, 0.8, 0.20])
@@ -181,6 +181,9 @@ def create_premium_infographic():
                        color=colors, edgecolor='white', linewidth=1)
     
     # Style the chart
+    if not top_states.any():
+        ax_bar.set_xlim(0, 1)
+        ax_bar.set_xticks([0])
     ax_bar.set_yticks(range(len(top_states)))
     ax_bar.set_yticklabels(top_states.index[::-1], fontsize=11, fontweight='700', color=COLORS['primary'])
     ax_bar.set_facecolor(COLORS['white'])
@@ -200,24 +203,29 @@ def create_premium_infographic():
     age_labels = ['0-5 years', '5-17 years', '18+ years']
     age_colors = [COLORS['secondary'], COLORS['warning'], COLORS['success']]
     
-    wedges, texts, autotexts = ax_pie.pie(age_data, labels=None, 
-                                          autopct='%1.1f%%', pctdistance=0.75,
-                                          colors=age_colors,
-                                          wedgeprops=dict(width=0.45, edgecolor='white', linewidth=2))
-    
-    for autotext in autotexts:
-        autotext.set_fontsize(10)
-        autotext.set_fontweight('bold')
-        autotext.set_color('white')
-    
-    # Legend for pie
-    for i, (label, color) in enumerate(zip(age_labels, age_colors)):
-        fig.text(0.37, 0.23 - i * 0.025, 'o', fontsize=14, color=color, ha='center', va='center')
-        fig.text(0.40, 0.23 - i * 0.025, label, fontsize=10, color=COLORS['text_main'], 
-                ha='left', va='center')
-    
+    if sum(age_data) > 0:
+        wedges, texts, autotexts = ax_pie.pie(age_data, labels=None,
+                                              autopct=lambda pct: f"{pct:.1f}%" if pct else "", pctdistance=0.75,
+                                              colors=age_colors,
+                                              wedgeprops=dict(width=0.45, edgecolor='white', linewidth=2))
+
+        for autotext in autotexts:
+            autotext.set_fontsize(10)
+            autotext.set_fontweight('bold')
+            autotext.set_color('white')
+
+        # Legend for pie
+        for i, (label, color) in enumerate(zip(age_labels, age_colors)):
+            fig.text(0.37, 0.23 - i * 0.025, 'o', fontsize=14, color=color, ha='center', va='center')
+            fig.text(0.40, 0.23 - i * 0.025, label, fontsize=10, color=COLORS['text_main'],
+                    ha='left', va='center')
+
+    else:
+        ax_pie.set_axis_off()
+        ax_pie.text(0.5, 0.5, 'No enrolments', ha='center', va='center', transform=ax_pie.transAxes)
+
     # ========== TOP RECOMMENDATIONS ==========
-    fig.text(0.7, 0.275, 'TOP RECOMMENDATIONS', fontsize=12, ha='center', va='top',
+    fig.text(0.7, 0.275, 'ORIGINAL STUDY RECOMMENDATIONS', fontsize=12, ha='center', va='top',
             color=COLORS['primary'], fontweight='bold')
     
     recommendations = [
@@ -229,7 +237,7 @@ def create_premium_infographic():
     ]
     
     for i, (num, rec, impact) in enumerate(recommendations):
-        y = 0.245 - i * 0.028
+        y = 0.245 - i * 0.026
         
         # Number circle
         circle = Circle((0.52, y), 0.012, facecolor=COLORS['secondary'], 
@@ -243,7 +251,7 @@ def create_premium_infographic():
                 color=COLORS['success'], fontweight='bold')
     
     # ========== POLICY ROI CALCULATOR ==========
-    fig.text(0.5, 0.11, 'POLICY IMPLEMENTATION ROI (ESTIMATED)', 
+    fig.text(0.5, 0.11, 'ORIGINAL STUDY ROI ESTIMATES',
             fontsize=12, ha='center', va='center', color='#064E3B', fontweight='900')
     
     rect_roi = FancyBboxPatch((0.1, 0.06), 0.8, 0.065,

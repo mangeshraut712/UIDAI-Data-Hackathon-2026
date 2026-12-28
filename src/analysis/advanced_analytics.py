@@ -27,6 +27,7 @@ from src.regions import REPORT_REGIONS
 import pandas as pd
 import numpy as np
 from scipy import stats
+from statsmodels.stats.diagnostic import lilliefors
 from sklearn.preprocessing import StandardScaler, RobustScaler
 from sklearn.cluster import KMeans, DBSCAN, AgglomerativeClustering
 from sklearn.ensemble import IsolationForest, RandomForestRegressor
@@ -467,7 +468,7 @@ class AdvancedAnalytics:
     def advanced_statistical_tests(self) -> dict:
         """
         Comprehensive statistical validation:
-        - Kolmogorov-Smirnov test (distribution)
+        - Lilliefors test for normality with fitted mean and variance
         - Mann-Whitney U test (non-parametric)
         - Kruskal-Wallis H test (multiple groups)
         - ANOVA with post-hoc Tukey
@@ -478,28 +479,43 @@ class AdvancedAnalytics:
         
         results = {}
         
-        # 1. Kolmogorov-Smirnov test for normality
+        def report(key, title, outcome, reject, retain, reason):
+            print(f"\n{title}:")
+            if outcome is None or not np.isfinite(outcome).all():
+                results[key] = {'statistic': None, 'p_value': None}
+                print(f"   Unavailable: {reason}")
+                return
+            statistic, p_value = outcome
+            results[key] = {'statistic': statistic, 'p_value': p_value}
+            print(f"   Statistic: {statistic:.4f}, p-value: {p_value:.4e}")
+            print(f"   Result: {reject if p_value < 0.05 else retain}")
+
         daily_enrol = self.df_enrol.groupby('date')['total'].sum()
-        ks_stat, ks_pval = stats.kstest(
-            daily_enrol, stats.norm(loc=daily_enrol.mean(), scale=daily_enrol.std()).cdf
-        )
-        results['ks_test'] = {'statistic': ks_stat, 'p_value': ks_pval}
-        print(f"\n1. Kolmogorov-Smirnov (Normality):")
-        print(f"   KS Statistic: {ks_stat:.4f}, p-value: {ks_pval:.4e}")
-        print(f"   Result: {'Not Normal' if ks_pval < 0.05 else 'Normal'} distribution")
-        
+        # The parameters are estimated from these same data, so the ordinary
+        # one-sample KS reference distribution does not apply.
+        normality = None
+        if len(daily_enrol) >= 4 and daily_enrol.nunique() > 1:
+            normality = lilliefors(daily_enrol.to_numpy())
+        report('ks_test', '1. Lilliefors (fitted normality)', normality,
+               'Reject normality', 'Insufficient evidence to reject normality',
+               'need at least four daily totals with nonzero variation')
+        print("   Exploratory only: discrete counts and serial dependence may violate "
+              "the independent continuous sample assumption.")
+
         # 2. Mann-Whitney U test (Weekend vs Weekday)
         # A date with more reporting rows should not carry more weight.
         is_weekend = daily_enrol.index.day_of_week >= 5
         weekend_totals = daily_enrol[is_weekend]
         weekday_totals = daily_enrol[~is_weekend]
         
-        mw_stat, mw_pval = stats.mannwhitneyu(weekend_totals, weekday_totals, alternative='two-sided')
-        results['mann_whitney'] = {'statistic': mw_stat, 'p_value': mw_pval}
-        print(f"\n2. Mann-Whitney U (Weekend vs Weekday):")
-        print(f"   U Statistic: {mw_stat:,.0f}, p-value: {mw_pval:.4e}")
-        print(f"   Result: {'Significant' if mw_pval < 0.05 else 'Not Significant'} difference")
-        
+        both = len(weekend_totals) > 0 and len(weekday_totals) > 0
+        mw = None
+        if both and daily_enrol.nunique() > 1:
+            mw = stats.mannwhitneyu(weekend_totals, weekday_totals, alternative='two-sided')
+        report('mann_whitney', '2. Mann-Whitney U (weekend vs weekday)', mw,
+               'Significant difference', 'Insufficient evidence of a difference',
+               'need observations in both groups and variation across daily totals')
+
         # 3. Kruskal-Wallis H test (across regions)
         region_groups = []
         excluded = len(self.df_enrol)
@@ -511,29 +527,40 @@ class AdvancedAnalytics:
         print(f"   Rows outside named regions (chart Other): {excluded}")
         
         if len(region_groups) >= 2:
-            kw_stat, kw_pval = stats.kruskal(*region_groups)
-            results['kruskal_wallis'] = {'statistic': kw_stat, 'p_value': kw_pval}
-            print(f"\n3. Kruskal-Wallis H (Regional Comparison):")
-            print(f"   H Statistic: {kw_stat:.2f}, p-value: {kw_pval:.4e}")
-            print(f"   Result: {'Significant' if kw_pval < 0.05 else 'Not Significant'} regional difference")
-        
-        # 4. Effect size (Cohen's d for weekend gap)
-        cohens_d = (weekday_totals.mean() - weekend_totals.mean()) / np.sqrt(
-            (weekday_totals.std()**2 + weekend_totals.std()**2) / 2
-        )
-        results['cohens_d'] = cohens_d
-        print(f"\n4. Cohen's d (Weekend Gap Effect Size):")
-        print(f"   Cohen's d: {cohens_d:.3f}")
-        effect_size = 'Large' if abs(cohens_d) > 0.8 else 'Medium' if abs(cohens_d) > 0.5 else 'Small'
-        print(f"   Interpretation: {effect_size} effect")
-        
-        # 5. Levene's test for homogeneity of variance
-        levene_stat, levene_pval = stats.levene(weekend_totals, weekday_totals)
-        results['levene'] = {'statistic': levene_stat, 'p_value': levene_pval}
-        print(f"\n5. Levene's Test (Variance Homogeneity):")
-        print(f"   W Statistic: {levene_stat:.2f}, p-value: {levene_pval:.4e}")
-        print(f"   Result: {'Unequal' if levene_pval < 0.05 else 'Equal'} variances")
-        
+            # Regions can each be constant yet differ from one another.
+            lowest = min(group.min() for group in region_groups)
+            highest = max(group.max() for group in region_groups)
+            varies = lowest < highest
+            kw = stats.kruskal(*region_groups) if varies else None
+            report('kruskal_wallis', '3. Kruskal-Wallis H (regional comparison)', kw,
+                   'Significant regional difference', 'Insufficient evidence of a regional difference',
+                   'regional observations must vary')
+
+        # Both sample standard deviations need at least two observations.
+        enough = min(len(weekday_totals), len(weekend_totals)) >= 2
+        effect = None
+        if enough:
+            scale = np.sqrt((weekday_totals.std()**2 + weekend_totals.std()**2) / 2)
+            if np.isfinite(scale) and scale > 0:
+                effect = (weekday_totals.mean() - weekend_totals.mean()) / scale
+        results['cohens_d'] = effect
+        print("\n4. Cohen's d (weekend gap):")
+        if effect is None:
+            print("   Unavailable: need two observations per group and positive pooled variation")
+        else:
+            size = 'Large' if abs(effect) > 0.8 else 'Medium' if abs(effect) > 0.5 else 'Small'
+            print(f"   Cohen's d: {effect:.3f} ({size} effect)")
+
+        # Median-centred Levene divides by the within-group spread of
+        # absolute deviations. Even varying groups can have zero spread.
+        levene = None
+        if enough and any((group - group.median()).abs().nunique() > 1
+                          for group in (weekend_totals, weekday_totals)):
+            levene = stats.levene(weekend_totals, weekday_totals)
+        report('levene', "5. Levene's test (variance homogeneity)", levene,
+               'Unequal variances', 'Insufficient evidence of unequal variances',
+               'need two observations per group and variation in absolute deviations')
+
         return results
     
     # =========================================================================

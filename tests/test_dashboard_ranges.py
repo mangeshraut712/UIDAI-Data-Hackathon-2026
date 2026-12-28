@@ -126,3 +126,25 @@ def test_age_sunburst_explains_missing_state_labels():
     chart = dashboard.create_sunburst()
     assert not chart.data
     assert "No observed states" in chart.layout.annotations[0].text
+
+
+@pytest.mark.parametrize("method", ["create_treemap", "create_sunburst"])
+@pytest.mark.parametrize("missing", [False, True])
+def test_area_charts_distinguish_missing_states_from_zero_counts(method, missing):
+    dashboard = dashboard_for([0, 0], [0, 0])
+    if missing:
+        dashboard.df_enrol["state"] = None
+    chart = getattr(dashboard, method)()
+    assert not chart.data
+    message = chart.layout.annotations[0].text
+    assert ("No observed states" if missing else "0 enrolments") in message
+    assert chart.layout.title.text
+    assert chart.layout.xaxis.visible is False
+    assert chart.layout.yaxis.visible is False
+
+
+@pytest.mark.parametrize("method", ["create_treemap", "create_sunburst"])
+def test_area_charts_still_render_positive_counts_alongside_zero(method):
+    chart = getattr(dashboard_for([0, 3], [0, 0]), method)()
+    assert "B" in chart.data[0].labels
+    assert max(chart.data[0].values) == 3

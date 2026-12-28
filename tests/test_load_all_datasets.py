@@ -246,3 +246,22 @@ def test_header_only_chunk_still_requires_all_columns(tmp_path):
     _write_csv(chunk, "date,state", [])
     with pytest.raises(ValueError, match="part0.csv: missing columns"):
         UIDAIAnalyzer(tmp_path).load_all_datasets()
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+def test_state_filter_cannot_replace_a_dataset_with_no_usable_rows(tmp_path, name, capsys):
+    _write_chunks(tmp_path)
+    analyzer = UIDAIAnalyzer(tmp_path)
+    folder = tmp_path / "data/raw" / f"api_data_aadhar_{name}"
+    first = folder / "part1.csv"
+    first.write_text(first.read_text().replace(",Goa,", ",100000,"))
+    previous = analyzer.load_all_datasets()
+    assert previous[name]["state"].tolist() == ["Goa"]
+    capsys.readouterr()
+
+    last = folder / "part2.csv"
+    last.write_text(last.read_text().replace(",Goa,", ",,"))
+    with pytest.raises(ValueError, match=rf"{folder.name}: no rows .*state"):
+        analyzer.load_all_datasets()
+    assert analyzer.data is previous
+    assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out

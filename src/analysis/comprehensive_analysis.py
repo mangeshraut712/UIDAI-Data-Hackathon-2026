@@ -140,6 +140,8 @@ class UIDAIAnalyzer:
         print("\n Normalizing state names...")
         for key in datasets:
             datasets[key] = normalize_state_names(datasets[key], 'state')
+            if datasets[key].empty:
+                raise ValueError(f"api_data_aadhar_{key}: no rows remain after filtering invalid states")
             print(f"    {key}: {datasets[key]['state'].nunique()} unique states after normalization")
 
         # Memory optimization

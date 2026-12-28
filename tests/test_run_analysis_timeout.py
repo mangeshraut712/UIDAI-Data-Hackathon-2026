@@ -53,3 +53,35 @@ def test_invalid_deadline_rejected_before_module_starts(tmp_path, seconds):
 def test_stream_process_rejects_unsupported_deadlines_before_launch(seconds):
     with pytest.raises(ValueError, match="timeout"):
         stream_process([sys.executable, "-c", "pass"], seconds)
+
+
+@pytest.mark.parametrize("error", [BrokenPipeError("output closed"), KeyboardInterrupt()])
+def test_failed_output_stops_and_reaps_the_module(monkeypatch, error):
+    launch = subprocess.Popen
+    children = []
+
+    def record_child(*args, **kwargs):
+        child = launch(*args, **kwargs)
+        children.append(child)
+        return child
+
+    def interrupted(line):
+        assert line.strip() == "ready"
+        raise error
+
+    monkeypatch.setattr(subprocess, "Popen", record_child)
+    try:
+        with pytest.raises(type(error)) as caught:
+            stream_process(
+                [sys.executable, "-c", "import time; print('ready', flush=True); time.sleep(30)"],
+                timeout=10, emit=interrupted,
+            )
+        assert caught.value is error
+        assert children[0].returncode is not None
+        assert children[0].stdout.closed
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.kill()
+            child.wait()
+            child.stdout.close()

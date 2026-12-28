@@ -60,6 +60,8 @@ def test_timeline_retains_state_identity_and_distinguishes_missing_from_zero():
     assert first.marker.color == second.marker.color
     assert list(first.y) == [10, 20]
     assert list(second.y) == [None, 0]
+    assert list(figure.frames[0].data[1].text) == ["", ""]
+    assert list(figure.frames[1].data[1].text) == ["N/A", "0"]
     pd.testing.assert_frame_equal(dashboard.df_enrol, original)
 
 

@@ -400,20 +400,27 @@ class ModernDashboard2026:
         states = sorted(enrol.groupby('state', observed=True)['total'].sum().nlargest(10).index)
         monthly = enrol.groupby([periods, 'state'], observed=True)['total'].sum(min_count=1)
 
-        def bars(month):
+        def monthly_traces(month):
             counts = [monthly.get((month, state)) for state in states]
             values = [None if pd.isna(value) else int(value) for value in counts]
-            return go.Bar(
+            bars = go.Bar(
                 x=states, y=values, marker_color=COLORS[:len(states)],
                 text=values, textposition='auto',
             )
+            # Plotly omits bar labels at zero height, including measured zeros.
+            labels = go.Scatter(
+                x=states, y=[0] * len(states), mode='text', hoverinfo='skip',
+                text=['N/A' if v is None else '0' if v == 0 else '' for v in values],
+                textposition='top center',
+            )
+            return [bars, labels]
 
         if not months or not states:
             fig = go.Figure()
             fig.add_annotation(text='No dated state enrolments available', showarrow=False)
             return fig
 
-        frames = [go.Frame(data=[bars(month)], name=str(month)) for month in months]
+        frames = [go.Frame(data=monthly_traces(month), name=str(month)) for month in months]
         fig = go.Figure(data=frames[0].data, frames=frames)
         peak = max((v for frame in frames for v in frame.data[0].y if v is not None), default=0)
 
@@ -729,7 +736,7 @@ class ModernDashboard2026:
                     {fig1_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals. State positions and colours stay fixed across months. Missing observations are left blank.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals. State positions and colours stay fixed across months. N/A marks a missing observation and 0 marks a recorded zero.</p>
                     {fig5_html}
                 </div>
             </div>

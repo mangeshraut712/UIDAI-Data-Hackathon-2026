@@ -153,3 +153,27 @@ def test_integral_decimal_count_keeps_all_digits(tmp_path):
     _write_chunks(tmp_path, "age_0_5", "9007199254740993.0")
     data = UIDAIAnalyzer(tmp_path).load_all_datasets()["enrolment"]
     assert data["age_0_5"].tolist() == [0, 9007199254740993]
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+@pytest.mark.parametrize("value", ["", "NaT", "31-02-2025"])
+@pytest.mark.parametrize("part", [1, 2])
+def test_unusable_dates_rejected_with_source_before_reporting_success(
+    tmp_path, name, value, part, capsys
+):
+    _write_chunks(tmp_path)
+    source = f"api_data_aadhar_{name}/part{part}.csv"
+    path = tmp_path / "data" / "raw" / source
+    path.write_text(path.read_text().replace(f"0{part}-03-2025", value))
+
+    if part == 1:
+        # A later malformed file must not mask the first chunk's date error.
+        path.with_name("part2.csv").write_text("unrelated_header\n1\n")
+
+    analyzer = UIDAIAnalyzer(tmp_path)
+    with pytest.raises(ValueError) as error:
+        analyzer.load_all_datasets()
+    assert source in str(error.value)
+    assert "date" in str(error.value)
+    assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out
+    assert not analyzer.data

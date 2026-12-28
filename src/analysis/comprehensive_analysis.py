@@ -92,6 +92,11 @@ class UIDAIAnalyzer:
                 if missing:
                     raise ValueError(f"{source}: missing columns {sorted(missing)}")
                 df = df.loc[:, required]
+                # Daily grouping silently excludes NaT even when totals include the row.
+                dates = pd.to_datetime(df['date'], format='%d-%m-%Y', errors='coerce')
+                if dates.isna().any():
+                    raise ValueError(f"{source}: missing or invalid date (expected DD-MM-YYYY)")
+                df['date'] = dates
                 for field in fields:
                     if df[field].isna().any():
                         raise ValueError(f"{source}: missing count in {field}")
@@ -111,11 +116,6 @@ class UIDAIAnalyzer:
                 print(f"   Loaded {file.name}: {len(df):,} rows")
             datasets[name] = pd.concat(chunks, ignore_index=True)
             print(f"\n Total {name.title()} Records: {len(datasets[name]):,}")
-
-        # Optimized date conversion
-        date_format = '%d-%m-%Y'
-        for key in datasets:
-            datasets[key]['date'] = pd.to_datetime(datasets[key]['date'], format=date_format)
 
         # Data Quality: Normalize state names (fix duplicates like WESTBENGAL/West Bengal)
         print("\n Normalizing state names...")

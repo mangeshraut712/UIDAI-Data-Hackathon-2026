@@ -15,10 +15,10 @@ import warnings
 
 if __package__:
     from .observed_trends import month_ticks, plot_observed
-    from .dataset_coverage import dataset_coverage
+    from .dataset_coverage import dataset_coverage, district_totals
 else:  # Direct script invocation
     from observed_trends import month_ticks, plot_observed
-    from dataset_coverage import dataset_coverage
+    from dataset_coverage import dataset_coverage, district_totals
 
 warnings.filterwarnings('ignore')
 
@@ -308,7 +308,7 @@ class PremiumVisualizations:
         
         # 2. Infrastructure hotspots
         ax2 = fig.add_subplot(gs[0, 1])
-        district_load = self.df_enrol.groupby(['state', 'district'], observed=True)['total'].sum()
+        district_load = district_totals(self.df_enrol)
         top_districts = district_load.nlargest(15).sort_values()
         
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_districts)))
@@ -323,14 +323,18 @@ class PremiumVisualizations:
         ax2.set_facecolor('#fafafa')
         ax2.grid(True, axis='x', alpha=0.3)
         
+        if top_districts.empty:
+            ax2.set_xticks([])
+            ax2.text(0.5, 0.5, "No observed districts", ha="center", transform=ax2.transAxes)
+
         for i, (bar, val) in enumerate(zip(bars, top_districts.values)):
             ax2.text(val + top_districts.max()*0.01, i, f'{val:,.0f}', va='center', fontsize=7)
         
         # 3. Day of week patterns
         ax3 = fig.add_subplot(gs[1, 0])
-        self.df_enrol['dow'] = pd.to_datetime(self.df_enrol['date']).dt.day_name()
+        weekdays = pd.to_datetime(self.df_enrol['date']).dt.day_name()
         dow_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-        dow_data = self.df_enrol.groupby('dow')['total'].sum().reindex(dow_order)
+        dow_data = self.df_enrol.groupby(weekdays)['total'].sum().reindex(dow_order)
         
         colors = [COLORS['accent'] if dow in ['Saturday', 'Sunday'] else COLORS['primary'] 
                  for dow in dow_order]

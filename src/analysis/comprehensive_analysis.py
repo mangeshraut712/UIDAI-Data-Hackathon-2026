@@ -24,6 +24,8 @@ warnings.filterwarnings('ignore')
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
+from src.visualization.dataset_coverage import district_totals, observed_districts, observed_states
+
 # Import preprocessing utilities
 try:
     from src.preprocessing.data_loader import normalize_state_names
@@ -179,15 +181,16 @@ class UIDAIAnalyzer:
             print(f"   Rows: {len(df):,}")
             print(f"   Columns: {len(df.columns)}")
             print(f"   Date Range: {df['date'].min().strftime('%d-%m-%Y')} to {df['date'].max().strftime('%d-%m-%Y')}")
-            print(f"   States: {df['state'].nunique()}")
-            district_count = len(df[['state', 'district']].dropna().drop_duplicates())
+            state_count = len(observed_states(df))
+            print(f"   States: {state_count}")
+            district_count = len(observed_districts(df))
             print(f"   Districts: {district_count}")
             print(f"   Pincodes: {df['pincode'].nunique()}")
             
             stats[name] = {
                 'rows': len(df),
                 'date_range': (df['date'].min(), df['date'].max()),
-                'states': df['state'].nunique(),
+                'states': state_count,
                 'districts': district_count,
                 'pincodes': df['pincode'].nunique()
             }
@@ -452,10 +455,7 @@ class UIDAIAnalyzer:
 
         # Insight 4: District-level Hotspots
         print("\n INSIGHT 4: District Hotspots for Targeted Intervention")
-        district_enrol = (
-            df_enrol.groupby(['state', 'district'], observed=True)['total']
-            .sum().sort_values(ascending=False).head(15)
-        )
+        district_enrol = district_totals(df_enrol).sort_values(ascending=False).head(15)
         print("   Up to 15 observed districts by enrolment:")
         for (state, district), count in district_enrol.items():
             print(f"      {district:20s}, {state:20s} -> {count:>8,}")

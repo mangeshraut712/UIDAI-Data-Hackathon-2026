@@ -83,3 +83,46 @@ def test_timeline_without_dated_rows_explains_empty_result():
     figure = dashboard.create_animated_timeline()
     assert not figure.frames
     assert "No dated state enrolments" in figure.layout.annotations[0].text
+
+
+def categorical_dashboard():
+    dashboard = dashboard_for([1, 2, 3], [3, 2, 1])
+    for frame in (dashboard.df_enrol, dashboard.df_demo, dashboard.df_bio):
+        frame["state"] = pd.Categorical(frame["state"], categories=list("ABCDE"))
+    return dashboard
+
+
+def test_unobserved_states_cannot_change_the_correlation_sign():
+    dashboard = categorical_dashboard()
+    heat = dashboard.create_correlation_heatmap().data[0]
+    assert heat.z[0][1] == pytest.approx(-1)
+    assert heat.z[0][2] == pytest.approx(0)
+
+
+def test_update_ranking_distinguishes_absent_states_from_recorded_zero():
+    dashboard = categorical_dashboard()
+    dashboard.df_demo = dashboard.df_demo.iloc[:2].copy()
+    dashboard.df_demo.loc[0, "demo_age_5_17"] = 0
+    points = dashboard.create_violin_plot().data[0]
+    assert dict(zip(points.y, points.x)) == {"A": 0, "B": 1}
+
+
+@pytest.mark.parametrize("method, attribute", [
+    ("create_treemap", "labels"),
+    ("create_3d_scatter", "text"),
+    ("create_sunburst", "labels"),
+])
+def test_state_charts_ignore_unused_categories(method, attribute):
+    dashboard = categorical_dashboard()
+    original = dashboard.df_enrol.copy()
+    trace = getattr(dashboard, method)().data[0]
+    assert set(getattr(trace, attribute)).intersection("ABCDE") == set("ABC")
+    pd.testing.assert_frame_equal(dashboard.df_enrol, original)
+
+
+def test_age_sunburst_explains_missing_state_labels():
+    dashboard = categorical_dashboard()
+    dashboard.df_enrol["state"] = pd.Categorical([None] * 3, categories=list("ABCDE"))
+    chart = dashboard.create_sunburst()
+    assert not chart.data
+    assert "No observed states" in chart.layout.annotations[0].text

@@ -186,7 +186,7 @@ class UIDAIAnalyzer:
         df_enrol = self.data['enrolment'].copy()
         df_enrol['total_enrolments'] = df_enrol['age_0_5'] + df_enrol['age_5_17'] + df_enrol['age_18_greater']
         
-        daily_enrol = df_enrol.groupby('date')['total_enrolments'].sum().sort_index()
+        daily_enrol = df_enrol.groupby(df_enrol['date'].dt.normalize())['total_enrolments'].sum().sort_index()
         print(f"   Peak Day: {daily_enrol.idxmax().strftime('%d-%m-%Y')} ({daily_enrol.max():,} enrolments)")
         print(f"   Lowest Day: {daily_enrol.idxmin().strftime('%d-%m-%Y')} ({daily_enrol.min():,} enrolments)")
         print(f"   Average Daily: {daily_enrol.mean():,.0f} enrolments")
@@ -209,7 +209,7 @@ class UIDAIAnalyzer:
         df_demo = self.data['demographic'].copy()
         df_demo['total_updates'] = df_demo['demo_age_5_17'] + df_demo['demo_age_17_']
         
-        daily_demo = df_demo.groupby('date')['total_updates'].sum().sort_index()
+        daily_demo = df_demo.groupby(df_demo['date'].dt.normalize())['total_updates'].sum().sort_index()
         print(f"   Peak Day: {daily_demo.idxmax().strftime('%d-%m-%Y')} ({daily_demo.max():,} updates)")
         print(f"   Average Daily: {daily_demo.mean():,.0f} updates")
         
@@ -218,7 +218,7 @@ class UIDAIAnalyzer:
         df_bio = self.data['biometric'].copy()
         df_bio['total_updates'] = df_bio['bio_age_5_17'] + df_bio['bio_age_17_']
         
-        daily_bio = df_bio.groupby('date')['total_updates'].sum().sort_index()
+        daily_bio = df_bio.groupby(df_bio['date'].dt.normalize())['total_updates'].sum().sort_index()
         print(f"   Peak Day: {daily_bio.idxmax().strftime('%d-%m-%Y')} ({daily_bio.max():,} updates)")
         print(f"   Average Daily: {daily_bio.mean():,.0f} updates")
         

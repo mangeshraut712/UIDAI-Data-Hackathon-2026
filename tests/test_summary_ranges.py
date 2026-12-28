@@ -47,3 +47,33 @@ def test_state_range_includes_states_outside_top_ten(capsys):
     assert "410 to 420" in text
     assert len(top["top_enrolment_states"]) == 10
     assert "A" not in top["top_enrolment_states"]
+
+
+def test_daily_summary_is_unchanged_by_intraday_batches(capsys):
+    def report(split):
+        dates = pd.to_datetime(["2025-02-03", "2025-02-06"])
+        counts = [120, 90]
+        if split:
+            dates = [dates[0] + pd.Timedelta(hours=15), dates[1], dates[0] + pd.Timedelta(hours=8)]
+            counts = [50, 90, 70]
+        frame = pd.DataFrame({"date": dates})
+        analyzer = UIDAIAnalyzer()
+        analyzer.data = {
+            "enrolment": frame.assign(age_0_5=counts, age_5_17=0, age_18_greater=0),
+            "demographic": frame.assign(demo_age_5_17=counts, demo_age_17_=counts),
+            "biometric": frame.assign(bio_age_5_17=0, bio_age_17_=counts),
+        }
+        originals = {name: table.copy() for name, table in analyzer.data.items()}
+        result = analyzer.temporal_analysis()
+        analyzer.generate_summary_report()
+        for name, table in originals.items():
+            pd.testing.assert_frame_equal(analyzer.data[name], table)
+        return result, capsys.readouterr().out
+
+    whole, whole_text = report(False)
+    split, split_text = report(True)
+    assert split == whole
+    assert split["enrolment"]["peak_day"] == pd.Timestamp("2025-02-03")
+    assert split["enrolment"]["avg_daily"] == 105
+    assert split_text == whole_text
+    assert "demographic updates 180 to 240, biometric updates 90 to 120" in split_text

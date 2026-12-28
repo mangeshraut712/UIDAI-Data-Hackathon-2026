@@ -74,13 +74,18 @@ def stream_process(cmd, timeout, emit=print):
         process.kill()
 
     timer = threading.Timer(timeout, kill)
-    timer.start()
-    try:
-        for line in process.stdout:
-            emit(f"  {line.strip()}")
-        process.wait()
-    finally:
-        timer.cancel()
+    with process:
+        try:
+            timer.start()
+            for line in process.stdout:
+                emit(f"  {line.strip()}")
+            process.wait()
+        finally:
+            timer.cancel()
+            # A broken output stream or interrupt must not leave a module
+            # writing results after its caller has stopped supervising it.
+            if process.poll() is None:
+                process.kill()
     return process.returncode, timed_out.is_set()
 
 

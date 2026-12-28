@@ -29,6 +29,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.regions import REPORT_REGIONS
+from src.visualization.dataset_coverage import dataset_coverage
 
 # ============================================================================
 # PREMIUM COLOR PALETTE - 2026 MODERN
@@ -208,14 +209,14 @@ class WowFactorVisualizations:
         ax6 = fig.add_subplot(gs[1, 2])
         ax6.axis('off')
         
-        # Create metrics cards
+        records, states, districts, months = dataset_coverage(self.df_enrol)
         metrics = [
-            ('Total Records', f'{len(self.df_enrol):,}'),
-            ('States/UTs', f'{self.df_enrol["state"].nunique()}'),
-            ('Districts', f'{self.df_enrol["district"].nunique()}'),
+            ('Total Records', f'{records:,}'),
+            ('States/UTs', f'{states}'),
+            ('Districts', f'{districts}'),
             ('Pincodes', f'{self.df_enrol["pincode"].nunique():,}'),
             ('Child %', f'{child_share:.1f}%'),
-            ('Date Range', '10 months'),
+            ('Months with data', months),
         ]
         
         for i, (label, value) in enumerate(metrics):

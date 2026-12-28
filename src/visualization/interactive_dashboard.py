@@ -46,15 +46,24 @@ class ModernDashboard2026:
         days = pd.to_datetime(self.df_enrol['date']).dt.normalize()
         daily = self.df_enrol.groupby(days)['total'].sum().reset_index()
         
+        # One break per gap keeps sparse extracts proportional to observed days.
+        dates, totals = [], []
+        has_gap = False
+        for day, total in daily.itertuples(index=False, name=None):
+            if dates and (day.date() - dates[-1].date()).days > 1:
+                dates.append(None)
+                totals.append(None)
+                has_gap = True
+            dates.append(day)
+            totals.append(total)
+
         fig = go.Figure()
-        
-        
-        # Convert to lists to prevent binary encoding
-        # Area chart
         fig.add_trace(go.Scatter(
-            x=daily['date'].tolist(),
-            y=daily['total'].tolist(),
-            fill='tozeroy',
+            x=dates,
+            y=totals,
+            mode='lines+markers' if has_gap else None,
+            connectgaps=False,
+            fill='none' if has_gap else 'tozeroy',
             name='Daily Enrolments',
             line=dict(color=PRIMARY_COLOR, width=2),
             fillcolor=f'rgba(0, 114, 178, 0.2)'

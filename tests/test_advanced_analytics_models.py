@@ -127,3 +127,34 @@ def test_regional_comparison_uses_chart_groups(monkeypatch):
     _bare(frame).advanced_statistical_tests()
     # Sikkim contributes to the chart's Other slice, not a named group.
     assert observed == [[10, 11, 12], [13, 14], [15], [16]]
+
+
+def test_fitted_normality_uses_lilliefors_and_avoids_claiming_normality(capsys):
+    from statsmodels.stats.diagnostic import lilliefors
+
+    for shift in (0, 18):
+        counts = np.random.default_rng(42).normal(100, 10, 100).round().astype(int)
+        counts[::5] += shift
+        result = _bare(_daily(counts)).advanced_statistical_tests()["ks_test"]
+        expected = lilliefors(counts)
+        np.testing.assert_allclose([result["statistic"], result["p_value"]], expected)
+        output = capsys.readouterr().out
+        assert ("Reject normality" if shift else "Insufficient evidence to reject normality") in output
+
+
+def test_constant_groups_do_not_produce_statistical_conclusions(capsys):
+    result = _bare(_daily([10] * 14, states=("Bihar", "Kerala"))).advanced_statistical_tests()
+    for name in ("ks_test", "kruskal_wallis", "levene"):
+        assert result[name]["p_value"] is None
+    assert result["cohens_d"] is None
+    output = capsys.readouterr().out
+    assert output.count("Unavailable") >= 4
+    for claim in ("Normal distribution", "Small effect", "Equal variances", "Not Significant"):
+        assert claim not in output
+
+
+def test_too_few_dates_for_fitted_normality_or_weekend_comparison():
+    result = _bare(_daily([10, 20, 30])).advanced_statistical_tests()
+    for name in ("ks_test", "mann_whitney", "levene"):
+        assert result[name]["p_value"] is None
+    assert result["cohens_d"] is None

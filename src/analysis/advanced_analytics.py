@@ -17,6 +17,13 @@ from __future__ import annotations
 from typing import TypeAlias
 from dataclasses import dataclass, field
 from pathlib import Path
+
+if not __package__:
+    # run_analysis.py also invokes this file directly.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.regions import REPORT_REGIONS
 import pandas as pd
 import numpy as np
 from scipy import stats
@@ -494,18 +501,14 @@ class AdvancedAnalytics:
         print(f"   Result: {'Significant' if mw_pval < 0.05 else 'Not Significant'} difference")
         
         # 3. Kruskal-Wallis H test (across regions)
-        regions = {
-            'North': ['Uttar Pradesh', 'Bihar', 'Madhya Pradesh', 'Rajasthan'],
-            'South': ['Tamil Nadu', 'Karnataka', 'Kerala', 'Andhra Pradesh'],
-            'East': ['West Bengal', 'Odisha', 'Jharkhand', 'Assam'],
-            'West': ['Maharashtra', 'Gujarat', 'Goa']
-        }
-        
         region_groups = []
-        for region, states in regions.items():
+        excluded = len(self.df_enrol)
+        for states in REPORT_REGIONS.values():
             region_data = self.df_enrol[self.df_enrol['state'].isin(states)]['total']
             if len(region_data) > 0:
                 region_groups.append(region_data.values)
+                excluded -= len(region_data)
+        print(f"   Rows outside named regions (chart Other): {excluded}")
         
         if len(region_groups) >= 2:
             kw_stat, kw_pval = stats.kruskal(*region_groups)

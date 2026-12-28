@@ -23,6 +23,13 @@ import matplotlib.patches as mpatches
 from matplotlib.colors import LinearSegmentedColormap
 from pathlib import Path
 
+if not __package__:
+    # run_analysis.py also invokes this file directly.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.regions import REPORT_REGIONS
+
 # ============================================================================
 # PREMIUM COLOR PALETTE - 2026 MODERN
 # ============================================================================
@@ -131,19 +138,11 @@ class WowFactorVisualizations:
         
         # 3. Regional Distribution (Pie Chart)
         ax3 = fig.add_subplot(gs[0, 2])
-        regions = {
-            'North': ['Uttar Pradesh', 'Bihar', 'Madhya Pradesh', 'Rajasthan', 'Haryana', 'Punjab'],
-            'South': ['Tamil Nadu', 'Karnataka', 'Kerala', 'Andhra Pradesh', 'Telangana'],
-            'East': ['West Bengal', 'Odisha', 'Jharkhand', 'Assam'],
-            'West': ['Maharashtra', 'Gujarat', 'Goa'],
-            'Other': []
+        region_totals = {
+            region: state_stats.loc[state_stats['state'].isin(states), 'total'].sum()
+            for region, states in REPORT_REGIONS.items()
         }
-        
-        region_totals = {}
-        for region, states in regions.items():
-            if region != 'Other':
-                region_totals[region] = state_stats[state_stats['state'].isin(states)]['total'].sum()
-        
+
         # Calculate Other
         assigned = sum(region_totals.values())
         region_totals['Other'] = state_stats['total'].sum() - assigned

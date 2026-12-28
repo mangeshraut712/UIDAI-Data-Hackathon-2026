@@ -170,6 +170,8 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+The `aggregate_by_time` helper accepts UIDAI day-first dates such as `07-01-2026` alongside ISO timestamps such as `2026-01-07T12:30:00`. Both count toward 7 January.
+
 The requirements include openpyxl for Excel workbooks. Use `save_processed_data(df, "report.xlsx", format="excel")` and `load_data("report.xlsx")` from `src.preprocessing.data_loader` to write and read an XLSX file. Legacy `.xls` files require a separate reader.
 
 ### Run Analysis

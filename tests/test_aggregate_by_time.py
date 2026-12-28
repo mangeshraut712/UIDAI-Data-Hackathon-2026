@@ -1,5 +1,6 @@
 """Tests for aggregate_by_time."""
 import pandas as pd
+import pytest
 
 from src.preprocessing.data_loader import aggregate_by_time
 
@@ -42,3 +43,25 @@ def test_calendar_end_aliases_keep_the_same_periods():
         result = aggregate_by_time(frame, "date", alias)
         assert result.index.month.tolist() == months
         pd.testing.assert_frame_equal(result, aggregate_by_time(frame, "date", alias + "E"))
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("categorical", [False, True])
+def test_mixed_export_dates_and_timestamps_keep_calendar_days(reverse, categorical):
+    dates = ["07-01-2026", "2026-01-07 12:30:00", "08-01-2026 23:59:59",
+             "2026-01-08T00:00:00.123", None]
+    if reverse:
+        dates.reverse()
+    frame = pd.DataFrame({"date": pd.Categorical(dates) if categorical else dates})
+    before = frame.copy()
+    result = aggregate_by_time(frame, "date", "D")
+    assert result.index.strftime("%Y-%m-%d").tolist() == ["2026-01-07", "2026-01-08"]
+    assert result["count"].tolist() == [2, 2]
+    pd.testing.assert_frame_equal(frame, before)
+
+
+@pytest.mark.parametrize("invalid", ["31-02-2026 12:00:00", "2026-02-31", "2026-01-07 25:00:00"])
+def test_mixed_formats_still_reject_invalid_dates(invalid):
+    frame = pd.DataFrame({"date": ["07-01-2026", invalid]})
+    with pytest.raises(ValueError):
+        aggregate_by_time(frame, "date")

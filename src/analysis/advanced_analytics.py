@@ -457,10 +457,10 @@ class AdvancedAnalytics:
         print(f"   Result: {'Not Normal' if ks_pval < 0.05 else 'Normal'} distribution")
         
         # 2. Mann-Whitney U test (Weekend vs Weekday)
-        # Local mask: adding a column here would change df_enrol for later analyses.
-        is_weekend = self.df_enrol['date'].dt.dayofweek >= 5
-        weekend_totals = self.df_enrol.loc[is_weekend, 'total']
-        weekday_totals = self.df_enrol.loc[~is_weekend, 'total']
+        # A date with more reporting rows should not carry more weight.
+        is_weekend = daily_enrol.index.day_of_week >= 5
+        weekend_totals = daily_enrol[is_weekend]
+        weekday_totals = daily_enrol[~is_weekend]
         
         mw_stat, mw_pval = stats.mannwhitneyu(weekend_totals, weekday_totals, alternative='two-sided')
         results['mann_whitney'] = {'statistic': mw_stat, 'p_value': mw_pval}

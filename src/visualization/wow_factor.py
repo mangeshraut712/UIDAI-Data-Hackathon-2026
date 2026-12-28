@@ -300,7 +300,8 @@ class WowFactorVisualizations:
         ax1.legend()
         ax1.axhline(y=0, color='black', linewidth=0.5)
         
-        # Add ROI labels
+        # Reserve space above the tallest bar for its ROI label.
+        ax1.set_ylim(0, max(costs + benefits) * 1.2)
         for i, (bar1, bar2, r) in enumerate(zip(bars1, bars2, roi)):
             ax1.text(i, max(bar1.get_height(), bar2.get_height()) + 2, 
                     f'ROI: {r:.0f}%', ha='center', fontweight='bold', color=COLORS['primary'])
@@ -366,30 +367,22 @@ class WowFactorVisualizations:
         ax4 = fig.add_subplot(gs[1, 1])
         ax4.axis('off')
         
-        summary_text = """
-+----------------------------------------------------------+
-|              EXPECTED ANNUAL IMPACT                      |
-+----------------------------------------------------------+
-|                                                          |
-|  Total Enrolments:                 +5.7 Million/year     |
-|                                                          |
-|  Total Investment Required:        INR 47 Crores         |
-|                                                          |
-|  Expected Benefit:                 INR 117 Crores        |
-|                                                          |
-|  Net ROI:                          +149%                 |
-|                                                          |
-|  Child Coverage Improvement:       +15% in NE states     |
-|                                                          |
-|  Infrastructure Load Reduction:    -35% in hotspots      |
-|                                                          |
-|  Biometric Rework Reduction:       -20%                  |
-|                                                          |
-+----------------------------------------------------------+
-        """
-        
+        summary_text = "\n".join([
+            "EXPECTED ANNUAL IMPACT",
+            "",
+            "Total Enrolments            +5.7 Million/year",
+            "Total Investment Required   INR 47 Crores",
+            "Expected Benefit            INR 117 Crores",
+            "Net ROI                     +149%",
+            "",
+            "Child Coverage Improvement  +15% in NE states",
+            "Infrastructure Load         -35% in hotspots",
+            "Biometric Rework            -20%",
+        ])
+
         ax4.text(0.5, 0.5, summary_text, fontsize=11, fontfamily='monospace',
-                ha='center', va='center', transform=ax4.transAxes,
+                ha='center', va='center', multialignment='left', linespacing=1.5,
+                transform=ax4.transAxes,
                 bbox=dict(boxstyle='round', facecolor=COLORS['light'], edgecolor=COLORS['primary']))
         
         ax4.set_title('Executive Summary', fontweight='bold')

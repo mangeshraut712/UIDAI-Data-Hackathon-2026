@@ -31,3 +31,26 @@ def test_counts_text_and_categorical_identifiers(state_dtype, district_dtype):
     assert report["categorical_columns"] == 2
     assert report["numeric_columns"] == 1
     assert report["datetime_columns"] == 1
+
+
+@pytest.mark.parametrize("arrow", [False, True])
+def test_report_distinguishes_timestamps_durations_and_counts(arrow, capsys):
+    frame = pd.DataFrame({
+        "received": pd.date_range("2025-03-01", periods=2, tz="Asia/Kolkata"),
+        "day": pd.date_range("2025-03-01", periods=2),
+        "delay": pd.to_timedelta([1, None], unit="h"),
+        "total": pd.Series([12, 34], dtype="Int64"),
+        "verified": pd.Series([True, False], dtype="boolean"),
+    })
+    if arrow:
+        frame = frame.convert_dtypes(dtype_backend="pyarrow")
+    before = frame.copy()
+    report = data_quality_report(frame)
+    assert report["datetime_columns"] == 2
+    assert report["numeric_columns"] == 1
+    assert report["timedelta_columns"] == 1
+    console = capsys.readouterr().out
+    assert "Datetime columns: 2" in console
+    assert "Timedelta columns: 1" in console
+    assert "Numeric columns: 1" in console
+    pd.testing.assert_frame_equal(frame, before)

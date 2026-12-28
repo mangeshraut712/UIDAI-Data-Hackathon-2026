@@ -211,9 +211,15 @@ def data_quality_report(df: pd.DataFrame, name: str = "Dataset") -> Dict:
             else (df.isna().sum().sum() / (len(df) * len(df.columns))) * 100
         ),
         'duplicates': df.duplicated().sum(),
-        'numeric_columns': len(df.select_dtypes(include=[np.number]).columns),
+        # pandas includes timedeltas in np.number and separates timezone-aware
+        # timestamps from naive ones. Use dtype kinds for both storage backends.
+        'numeric_columns': sum(
+            pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype)
+            for dtype in df.dtypes
+        ),
         'categorical_columns': len(df.select_dtypes(include=['object', 'string', 'category']).columns),
-        'datetime_columns': len(df.select_dtypes(include=['datetime']).columns)
+        'datetime_columns': sum(dtype.kind == 'M' for dtype in df.dtypes),
+        'timedelta_columns': sum(dtype.kind == 'm' for dtype in df.dtypes),
     }
     
     print(f"\n{'='*60}")
@@ -227,6 +233,7 @@ def data_quality_report(df: pd.DataFrame, name: str = "Dataset") -> Dict:
     print(f"Numeric columns: {report['numeric_columns']}")
     print(f"Categorical columns: {report['categorical_columns']}")
     print(f"Datetime columns: {report['datetime_columns']}")
+    print(f"Timedelta columns: {report['timedelta_columns']}")
     print(f"{'='*60}\n")
     
     return report

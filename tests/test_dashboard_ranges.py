@@ -148,3 +148,23 @@ def test_area_charts_still_render_positive_counts_alongside_zero(method):
     chart = getattr(dashboard_for([0, 3], [0, 0]), method)()
     assert "B" in chart.data[0].labels
     assert max(chart.data[0].values) == 3
+
+
+@pytest.mark.parametrize("overlap", [False, True])
+def test_ratio_panel_explains_unavailable_comparisons(overlap):
+    dashboard = dashboard_for([0 if overlap else 5], [3])
+    if not overlap:
+        dashboard.df_demo["state"] = ["B"]
+    fig = dashboard.create_violin_plot()
+    assert not fig.data
+    assert "No matching states with positive enrolments" in fig.layout.annotations[0].text
+    assert not fig.layout.xaxis.visible and not fig.layout.yaxis.visible
+
+
+def test_ratio_labels_do_not_round_positive_updates_to_zero():
+    dashboard = dashboard_for([1000, 1000, 3], [0, 1, 1])
+    points = dashboard.create_violin_plot().data[0]
+    assert list(points.x) == pytest.approx([0, 0.001, 1 / 3])
+    assert float(points.text[0]) == 0
+    assert float(points.text[1]) == pytest.approx(0.001)
+    assert float(points.text[2]) == pytest.approx(0.33)

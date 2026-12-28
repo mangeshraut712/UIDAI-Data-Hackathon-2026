@@ -507,7 +507,7 @@ def aggregate_by_time(df: pd.DataFrame, date_column: str, freq: str = 'ME') -> p
     if isinstance(dates.dtype, pd.CategoricalDtype):
         dates = dates.astype(object)
     dates = dates.replace(
-        r'^\s*(\d{2})-(\d{2})-(\d{4})([T ]\d.*)?\s*$', r'\3-\2-\1\4', regex=True
+        r'^\s*(\d{1,2})-(\d{1,2})-(\d{4})([T ]\d.*)?\s*$', r'\3-\2-\1\4', regex=True
     )
     # Date-only and timestamp rows may coexist in either order.
     work[date_column] = pd.to_datetime(dates, format="mixed")

@@ -226,12 +226,14 @@ class ModernDashboard2026:
         s_demo = demo_grouped[['total_updates']].reset_index()
         
         merged = pd.merge(s_enrol, s_demo, on='state', how='inner')
+        title = '<b>Demographic Updates per New Enrolment by State</b>'
+        merged = merged.loc[merged['total'] > 0].copy()
+        if merged.empty:
+            return self._empty_area_chart(
+                title, 600, 'No matching states with positive enrolments and demographic data'
+            )
         merged['ratio'] = merged['total_updates'] / merged['total']
-        
-        # Clean data
-        import numpy as np
-        merged = merged.replace([np.inf, -np.inf], np.nan).dropna()
-        
+
         # Sort for ranking
         merged = merged.sort_values('ratio', ascending=True).tail(15) # Top 15 "Highest Load" states
         
@@ -252,14 +254,15 @@ class ModernDashboard2026:
             x=merged['ratio'],
             y=merged['state'],
             mode='markers+text',
-            text=merged['ratio'].round(2),
+            # A small positive load must remain distinguishable from zero updates.
+            text=[f'{v:.2g}' if 0 < v < 0.01 else f'{v:.2f}' for v in merged['ratio']],
             textposition='middle right',
             marker=dict(color='#EF4444' if merged['ratio'].max() > 1 else '#5D3FD3', size=12),
             name='Update Load'
         ))
         
         fig.update_layout(
-            title='<b>Demographic Updates per New Enrolment by State</b>',
+            title=title,
             template='plotly_white',
             height=600,
             xaxis_title='Updates per New Enrolment (Ratio)',

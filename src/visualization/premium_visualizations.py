@@ -277,11 +277,11 @@ class PremiumVisualizations:
         """Unique actionable insights dashboard"""
         print("Creating unique insights...")
         
-        fig = plt.figure(figsize=(16, 14), facecolor='white')
+        fig = plt.figure(figsize=(16, 14), facecolor='white', constrained_layout=True)
         fig.suptitle('Unique Insights: Actionable Analytics', 
-                     fontsize=18, fontweight='bold', color=COLORS['dark'], y=0.98)
+                     fontsize=18, fontweight='bold', color=COLORS['dark'])
         
-        gs = GridSpec(2, 2, figure=fig, hspace=0.3, wspace=0.55)
+        gs = GridSpec(2, 2, figure=fig)
         
         # 1. Child enrolment gap analysis
         ax1 = fig.add_subplot(gs[0, 0])
@@ -313,8 +313,7 @@ class PremiumVisualizations:
         
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_districts)))
         bars = ax2.barh(range(len(top_districts)), top_districts.values, color=colors)
-        labels = [f'{d[1]} ({d[0][:10]}...)' if len(d[0]) > 10 else f'{d[1]} ({d[0]})' 
-                 for d in top_districts.index]
+        labels = [f'{district} ({state})' for state, district in top_districts.index]
         ax2.set_yticks(range(len(top_districts)))
         ax2.set_yticklabels(labels, fontsize=8)
         ax2.set_xlabel('Total Enrolments', fontsize=11)
@@ -370,7 +369,6 @@ class PremiumVisualizations:
         ax4.set_facecolor('#fafafa')
         ax4.grid(True, alpha=0.3)
         
-        plt.tight_layout(rect=[0, 0, 1, 0.96])
         plt.savefig(self.output_dir / '04_unique_insights.png', dpi=300, facecolor='white')
         plt.close()
         print("   Saved 04_unique_insights.png")

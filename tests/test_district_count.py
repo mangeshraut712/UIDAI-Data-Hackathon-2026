@@ -57,3 +57,30 @@ def test_district_reports_exclude_blank_keys_without_losing_totals(tmp_path, mon
         assert any("No observed districts" in text.get_text() for text in district.texts)
     assert sum(figures[0].axes[3].lines[0].get_ydata()) == 32
     pd.testing.assert_frame_equal(frame, before)
+
+
+def test_same_district_in_shared_prefix_states_has_readable_labels(tmp_path, monkeypatch):
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from src.preprocessing.data_loader import normalize_state_names
+    from src.visualization.premium_visualizations import PremiumVisualizations, plt
+
+    view = object.__new__(PremiumVisualizations)
+    view.output_dir = tmp_path
+    view.df_enrol = normalize_state_names(pd.DataFrame({
+        "state": ["DADRA AND NAGAR HAVELI", "Dadra and Nagar Haveli and Daman and Diu"],
+        "district": "Dadra And Nagar Haveli",
+        "date": pd.date_range("2025-02-01", periods=2),
+        "total": [12, 34], "age_0_5": [3, 7],
+    }))
+    figures = []
+    monkeypatch.setattr(plt, "savefig", lambda *a, **kw: figures.append(plt.gcf()))
+    view.create_unique_insights()
+    fig = figures[0]
+    FigureCanvasAgg(fig).draw()
+    states, districts = fig.axes[:2]
+    labels = districts.get_yticklabels()
+    assert [label.get_text() for label in labels] == [
+        f"Dadra And Nagar Haveli ({state})" for state in view.df_enrol["state"]
+    ]
+    assert all(label.get_window_extent().x0 > states.bbox.x1 for label in labels)
+    assert all(label.get_window_extent().x0 >= 0 for label in states.get_yticklabels())

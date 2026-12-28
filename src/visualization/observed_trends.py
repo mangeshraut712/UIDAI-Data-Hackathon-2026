@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 
-def plot_observed(axis, periods, totals, *, color, **style):
+def plot_observed(axis, periods, totals, *, color, shade=True, **style):
     """Plot sorted daily or monthly periods with one separator per gap."""
     monthly = isinstance(periods, pd.PeriodIndex)
     calendar = periods if monthly else pd.DatetimeIndex(periods).to_period("D")
@@ -18,7 +18,8 @@ def plot_observed(axis, periods, totals, *, color, **style):
     if len(breaks) or len(y) == 1:
         style.setdefault("marker", "o")
         style.setdefault("markersize", 3)
-    axis.fill_between(x, y, alpha=0.3, color=color)
+    if shade:
+        axis.fill_between(x, y, alpha=0.3, color=color)
     axis.plot(x, y, color=color, **style)
 
 

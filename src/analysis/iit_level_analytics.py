@@ -33,6 +33,13 @@ import matplotlib.pyplot as plt
 import warnings
 import inspect
 
+if not __package__:
+    # run_analysis.py invokes this file directly.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from src.visualization.observed_trends import plot_observed
+
 warnings.filterwarnings('ignore')
 
 DataFrame: TypeAlias = pd.DataFrame
@@ -363,9 +370,12 @@ class IITLevelAnalytics:
         
         # Plot 1: Full time series with forecast
         ax1 = axes[0, 0]
-        ax1.plot(df_ts['ds'], y, 'b-', alpha=0.6, label='Actual', linewidth=1)
-        ax1.plot(df_ts['ds'], fitted, 'r-', label='Fitted', linewidth=1.5)
-        ax1.plot(df_future['ds'], forecast, 'g-', label='Forecast', linewidth=2)
+        plot_observed(ax1, df_ts['ds'], y, color='b', shade=False,
+                      alpha=0.6, label='Actual', linewidth=1)
+        plot_observed(ax1, df_ts['ds'], fitted, color='r', shade=False,
+                      label='Fitted', linewidth=1.5)
+        plot_observed(ax1, df_future['ds'], forecast, color='g', shade=False,
+                      label='Forecast', linewidth=2)
         ax1.fill_between(df_future['ds'], ci_95_lower, ci_95_upper, alpha=0.2, color='green', label='1.96 × residual SD')
         ax1.fill_between(df_future['ds'], ci_80_lower, ci_80_upper, alpha=0.3, color='green', label='1.28 × residual SD')
         ax1.set_xlabel('Date', fontweight='bold')

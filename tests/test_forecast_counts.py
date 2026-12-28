@@ -37,3 +37,20 @@ def test_forecast_counts_match_plot_and_report(tmp_path, monkeypatch, capsys, de
     else:
         np.testing.assert_allclose(forecast, 100)
         assert "below zero" not in output
+
+
+def test_sparse_history_breaks_actual_and_fitted_lines_only(tmp_path, monkeypatch):
+    model = IITLevelAnalytics.__new__(IITLevelAnalytics)
+    model.output_dir = tmp_path
+    model.df_enrol = pd.DataFrame({
+        "date": pd.to_datetime(["2025-01-01", "2025-01-02", "2025-03-01"]),
+        "total": [11, 0, 22],
+    })
+    figures = []
+    monkeypatch.setattr(plt, "savefig", lambda *a, **kw: figures.append(plt.gcf()))
+    result = model.prophet_style_forecast(forecast_days=1)
+    actual, fitted, forecast = figures[0].axes[0].lines
+    np.testing.assert_equal(actual.get_ydata(), [11, 0, np.nan, 22])
+    np.testing.assert_equal(np.isnan(fitted.get_ydata()), [False, False, True, False])
+    np.testing.assert_equal(forecast.get_ydata(), result["forecast"])
+    assert all(line.get_marker() == "o" for line in (actual, fitted, forecast))

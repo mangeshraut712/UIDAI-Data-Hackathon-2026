@@ -203,7 +203,7 @@ def data_quality_report(df: pd.DataFrame, name: str = "Dataset") -> Dict:
         ),
         'duplicates': df.duplicated().sum(),
         'numeric_columns': len(df.select_dtypes(include=[np.number]).columns),
-        'categorical_columns': len(df.select_dtypes(include=['object']).columns),
+        'categorical_columns': len(df.select_dtypes(include=['object', 'string', 'category']).columns),
         'datetime_columns': len(df.select_dtypes(include=['datetime']).columns)
     }
     

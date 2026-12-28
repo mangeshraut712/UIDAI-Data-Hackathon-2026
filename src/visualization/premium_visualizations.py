@@ -336,9 +336,10 @@ class PremiumVisualizations:
         dow_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
         dow_data = self.df_enrol.groupby(weekdays)['total'].sum().reindex(dow_order)
         
-        colors = [COLORS['accent'] if dow in ['Saturday', 'Sunday'] else COLORS['primary'] 
-                 for dow in dow_order]
-        bars = ax3.bar(range(len(dow_data)), dow_data.values, color=colors, alpha=0.9)
+        observed = np.flatnonzero(dow_data.notna())
+        colors = [COLORS['accent'] if i >= 5 else COLORS['primary'] for i in observed]
+        ax3.bar(observed, dow_data.iloc[observed], color=colors, alpha=0.9)
+        ax3.set_xlim(-0.5, 6.5)
         ax3.set_xticks(range(len(dow_data)))
         ax3.set_xticklabels([d[:3] for d in dow_order], fontsize=10)
         ax3.set_ylabel('Total Enrolments', fontsize=11)
@@ -347,10 +348,13 @@ class PremiumVisualizations:
         ax3.set_facecolor('#fafafa')
         ax3.grid(True, axis='y', alpha=0.3)
         
-        for bar, val in zip(bars, dow_data.values):
-            ax3.text(bar.get_x() + bar.get_width()/2, val + dow_data.max()*0.01, 
-                    f'{val/1e6:.1f}M', ha='center', fontsize=9, fontweight='bold')
-        
+        for i, val in enumerate(dow_data):
+            missing = pd.isna(val)
+            ax3.annotate("N/A" if missing else f"{val:,.0f}", (i, 0 if missing else val),
+                         xytext=(0, 3), textcoords="offset points", ha="center",
+                         fontsize=9, fontweight="bold")
+        ax3.margins(y=0.12)
+
         # 4. Monthly seasonality
         ax4 = fig.add_subplot(gs[1, 1])
         periods = pd.to_datetime(self.df_enrol['date']).dt.to_period('M')

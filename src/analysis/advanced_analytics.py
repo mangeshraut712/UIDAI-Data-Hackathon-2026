@@ -109,6 +109,21 @@ class AdvancedAnalytics:
         district_stats['daily_avg'] = district_stats['total_sum'] / district_stats['days_active']
         district_stats['cv'] = district_stats['total_std'] / (district_stats['total_mean'] + 1)
         
+        # Grouping drops missing keys but retains whitespace-only labels.
+        for key in keys:
+            district_stats = district_stats.loc[district_stats[key].astype(str).str.strip().ne("")]
+        if district_stats.empty:
+            reason = "no observed state and district pairs with dated enrolments"
+            print(f"   District anomaly detection unavailable: {reason}")
+            district_stats = district_stats.assign(
+                is_anomaly=pd.Series(dtype=bool), anomaly_score=pd.Series(dtype=float)
+            )
+            return {
+                'status': 'unavailable', 'reason': reason,
+                'anomalies': district_stats.copy(), 'all_districts': district_stats,
+                'n_anomalies': None, 'contamination': contamination,
+            }
+
         # Feature matrix
         features = ['total_sum', 'daily_avg', 'child_pct', 'cv', 'days_active']
         X = district_stats[features].fillna(0).values

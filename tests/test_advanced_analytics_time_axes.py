@@ -110,3 +110,28 @@ def test_intraday_rows_do_not_supply_extra_forecast_days():
     assert out["daily"].tolist() == [70]
     assert out["rolling_mean"].isna().all()
     assert out["best_model"] is None
+
+
+def test_district_analysis_reports_unavailable_when_no_pairs_are_observed(capsys):
+    data = pd.DataFrame({
+        "date": pd.date_range("2025-01-01", periods=3),
+        "state": pd.Categorical(["Goa", "Goa", None]),
+        "district": pd.Categorical([None, "  ", "North"], categories=["North", "  ", "Unused"]),
+        "age_0_5": 5, "age_5_17": 0, "age_18_greater": 0, "total": 5,
+    })
+    original = data.copy()
+    result = _bare(data).detect_anomalies_isolation_forest(contamination=0.1)
+    assert result["status"] == "unavailable"
+    assert result["n_anomalies"] is None
+    assert result["contamination"] == 0.1
+    assert "no observed state" in result["reason"]
+    assert "unavailable" in capsys.readouterr().out
+    for key in ["all_districts", "anomalies"]:
+        assert result[key].empty
+        assert {"district", "state", "anomaly_score", "is_anomaly"} <= set(result[key])
+    pd.testing.assert_frame_equal(data, original)
+
+    data.loc[0, "district"] = "North"
+    observed = _bare(data).detect_anomalies_isolation_forest()
+    assert observed["all_districts"]["district"].tolist() == ["North"]
+    assert observed["all_districts"]["total_sum"].tolist() == [5]

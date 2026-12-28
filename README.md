@@ -233,6 +233,10 @@ The dashboard embeds one copy of the Plotly renderer bundled with the installed 
 
 The table above is a historical snapshot. The current basic statistics count each observed state and district pair once, excluding incomplete pairs. Districts with the same name in different states count separately.
 
+When no dated enrolment has both a nonblank state and district, anomaly
+detection reports that it is unavailable. The remaining analyses continue.
+This differs from scoring districts and finding zero anomalies.
+
 The district ranking includes only observed state and district pairs, even
 when their recorded total is zero. The pincode summary counts observed
 pincodes above the 75th percentile for enrolments and below the 25th

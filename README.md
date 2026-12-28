@@ -231,6 +231,13 @@ Chart 11 uses age shares and log enrolment totals. If fewer than two distinct pr
 ![State Clustering](visualizations/charts/05_state_clustering.png)
 
 ### 6. Time Series Forecast
+When regenerated, charts 01 and 06 show centered moving averages only for
+complete calendar windows. Observations on the same date are summed first.
+The 30-day window covers 15 days before the
+plotted date through 14 days after it. The advanced forecast returns a
+trailing seven-day mean. Missing days leave gaps in these averages, while
+recorded zeros count as observations.
+
 When regenerated, chart 06 projects 30 days from the last observed count using the daily slope between the first and last of up to 30 recent observations. It floors projections at zero. The weekly gap compares two weekend days with two days at the weekday average and requires observations for all seven days of the week.
 
 ![Time Series Forecast](visualizations/charts/06_time_series_forecast.png)

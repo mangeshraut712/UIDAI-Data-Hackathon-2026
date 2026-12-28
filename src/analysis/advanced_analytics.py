@@ -270,7 +270,8 @@ class AdvancedAnalytics:
         print("="*60)
         
         # Daily aggregation
-        daily = self.df_enrol.groupby('date')['total'].sum().sort_index()
+        days = pd.to_datetime(self.df_enrol['date']).dt.normalize()
+        daily = self.df_enrol.groupby(days)['total'].sum().sort_index()
         
         # Decomposition
         from statsmodels.tsa.seasonal import seasonal_decompose
@@ -283,8 +284,8 @@ class AdvancedAnalytics:
             residual = decomposition.resid.dropna()
         
         # Rolling statistics
-        rolling_mean = daily.rolling(window=7).mean()
-        rolling_std = daily.rolling(window=7).std()
+        # Missing dates are not zero enrolments and cannot complete a week.
+        rolling_mean = daily.rolling('7D', min_periods=7).mean()
         
         results = {}
 

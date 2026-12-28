@@ -422,8 +422,12 @@ def normalize_state_names(df: pd.DataFrame, state_column: str = 'state') -> pd.D
 
     # Filter out invalid entries (compare case-insensitively so "nan" cannot
     # survive and be title-cased into the fake state name "Nan")
-    df = df[~df[state_column].str.upper().isin(INVALID_STATES)]
-    df = df[df[state_column] != '']
+    # A blank CSV cell can turn integer codes into floats such as 100000.0.
+    # Reject numeric labels regardless of the dtype inferred for the column.
+    labels = df[state_column]
+    invalid = labels.str.upper().isin(INVALID_STATES)
+    numeric = pd.to_numeric(labels, errors='coerce').notna()
+    df = df.loc[~(invalid | numeric)].copy()
 
     filtered_count = original_len - len(df)
     

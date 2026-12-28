@@ -178,6 +178,10 @@ The `aggregate_by_time` helper accepts UIDAI day-first dates such as `07-01-2026
 
 The requirements include openpyxl for Excel workbooks. Use `save_processed_data(df, "report.xlsx", format="excel")` and `load_data("report.xlsx")` from `src.preprocessing.data_loader` to write and read an XLSX file. Legacy `.xls` files require a separate reader.
 
+By default, `load_data("report.xlsx")` returns the first sheet as a DataFrame.
+Use `sheet_name=None` for a dictionary of all sheets or pass a list such as
+`sheet_name=["Updates", "Enrolment"]` to read only those sheets in that order.
+
 ### Run Analysis
 
 ```bash

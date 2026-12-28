@@ -52,3 +52,35 @@ def test_iterator_allows_an_incremental_read_and_early_exit(tmp_path: Path) -> N
     loaded = load_data(path, nrows=2)
     assert isinstance(loaded, pd.DataFrame)
     assert loaded["count"].tolist() == [10, 20]
+
+
+@pytest.fixture
+def workbook(tmp_path):
+    path = tmp_path / "report.xlsx"
+    with pd.ExcelWriter(path, engine="openpyxl") as writer:
+        for name, counts in [("Enrolment", [3, 5]), ("Updates", [0]), ("Empty", [])]:
+            pd.DataFrame({"count": counts}).to_excel(writer, sheet_name=name, index=False)
+    return path
+
+
+@pytest.mark.parametrize("selection, keys", [
+    (None, ["Enrolment", "Updates", "Empty"]),
+    (["Updates", "Enrolment"], ["Updates", "Enrolment"]),
+    ([1, 0], [1, 0]),
+    (["Updates"], ["Updates"]),
+])
+def test_workbook_selection_preserves_sheet_keys_and_tables(workbook, selection, keys, capsys):
+    tables = load_data(workbook, sheet_name=selection, nrows=1)
+    assert list(tables) == keys
+    for key in keys:
+        expected = pd.read_excel(workbook, sheet_name=key, nrows=1)
+        pd.testing.assert_frame_equal(tables[key], expected)
+    unit = "sheet" if len(keys) == 1 else "sheets"
+    assert f"Loaded {len(keys)} {unit} from" in capsys.readouterr().out
+
+
+def test_single_sheet_and_missing_sheet_keep_pandas_behavior(workbook):
+    assert load_data(workbook)["count"].tolist() == [3, 5]
+    assert load_data(workbook, sheet_name="Updates")["count"].tolist() == [0]
+    with pytest.raises(ValueError, match="Missing"):
+        load_data(workbook, sheet_name=["Updates", "Missing"])

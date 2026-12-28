@@ -246,6 +246,8 @@ When regenerated, chart 06 projects 30 days from the last observed count using t
 ![Forecast](visualizations/charts/12_prophet_forecast.png)
 
 ### 13. Monte Carlo Simulation
+The simulation assumes 10% of released infrastructure capacity converts to extra enrolments. It assigns no enrolment gain to biometric rework without a conversion estimate. The central 90% interval spans the 5th to 95th percentiles. The chart below is a historical run.
+
 ![Monte Carlo](visualizations/charts/13_monte_carlo_simulation.png)
 
 ### Executive Summary Infographic

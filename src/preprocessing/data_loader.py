@@ -293,7 +293,7 @@ def _fill_integer_median(values: pd.Series) -> pd.Series:
 
 def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.DataFrame:
     """
-    Handle missing values with various strategies
+    Handle missing values independently by position, including repeated column labels.
 
     fill_zero fills only numeric dtypes. Object columns, even when they
     contain numbers, are left unchanged. Unknown labels, flags, dates and
@@ -329,27 +329,28 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.Data
     
     elif strategy == 'fill_median':
         out = df.copy()
-        numeric_cols = out.select_dtypes(include=[np.number]).columns
-        for col in numeric_cols:
-            values = out[col]
+        # Preserve pandas' numeric selection even when labels are shared
+        # between numeric and non-numeric columns.
+        indexed = df.copy(deep=False)
+        indexed.columns = range(df.shape[1])
+        for position, values in indexed.select_dtypes(include=[np.number]).items():
             if values.count() in (0, len(values)):
                 continue
             if pd.api.types.is_integer_dtype(values.dtype):
-                out[col] = _fill_integer_median(values)
+                out.isetitem(position, _fill_integer_median(values))
             else:
                 median = values.median()
                 if not pd.isna(median):
-                    out[col] = values.fillna(median)
+                    out.isetitem(position, values.fillna(median))
         return out
     
     elif strategy == 'fill_mode':
         out = df.copy()
-        for col in out.columns:
-            if out[col].isna().any():
-                mode = out[col].mode()
-                if len(mode) == 0:
-                    continue
-                out[col] = out[col].fillna(mode.iloc[0])
+        for position, (_, values) in enumerate(df.items()):
+            if values.isna().any():
+                mode = values.mode()
+                if not mode.empty:
+                    out.isetitem(position, values.fillna(mode.iloc[0]))
         return out
 
     raise ValueError(

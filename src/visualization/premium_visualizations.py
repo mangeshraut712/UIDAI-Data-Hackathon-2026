@@ -383,14 +383,24 @@ class PremiumVisualizations:
                      fontsize=18, fontweight='bold', color=COLORS['dark'], y=0.98)
         
         # Prepare clustering data
-        state_features = self.df_enrol.groupby('state').agg({
+        state_features = self.df_enrol.groupby('state', observed=True).agg({
             'age_0_5': 'sum', 'age_5_17': 'sum', 'age_18_greater': 'sum', 'total': 'sum'
         })
+        state_features = state_features.loc[state_features['total'] > 0].copy()
         state_features['pct_0_5'] = state_features['age_0_5'] / state_features['total'] * 100
         state_features['pct_5_17'] = state_features['age_5_17'] / state_features['total'] * 100
         state_features['pct_18+'] = state_features['age_18_greater'] / state_features['total'] * 100
         
         X = state_features[['pct_0_5', 'pct_5_17', 'pct_18+']].values
+        if len(np.unique(X, axis=0)) < 4:
+            for axis in axes:
+                axis.set_axis_off()
+            fig.text(0.5, 0.5, "State clustering unavailable: need four distinct age profiles "
+                     "with positive enrolment.", ha="center", fontsize=16)
+            plt.savefig(self.output_dir / '05_state_clustering.png', dpi=300, facecolor='white')
+            plt.close(fig)
+            return
+
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
         
@@ -399,9 +409,9 @@ class PremiumVisualizations:
         
         cluster_colors = [COLORS['primary'], COLORS['secondary'], 
                          COLORS['accent'], COLORS['purple']]
-        cluster_names = ['High Child Focus', 'Balanced Distribution', 
-                        'Adult Dominant', 'Youth Centric']
-        
+        # K-means IDs have no fixed demographic meaning across fits.
+        cluster_names = [f'Cluster {i}' for i in range(4)]
+
         # 1. Cluster distribution
         ax1 = axes[0]
         cluster_counts = state_features['cluster'].value_counts().sort_index()
@@ -432,7 +442,7 @@ class PremiumVisualizations:
                        label='18+ years', color=COLORS['accent'], alpha=0.9)
         
         ax2.set_xticks(x)
-        ax2.set_xticklabels([f'Cluster {i}' for i in range(4)], fontsize=10)
+        ax2.set_xticklabels(cluster_names, fontsize=10)
         ax2.set_ylabel('Average Percentage', fontsize=11)
         ax2.set_title('Age Distribution by Cluster', fontsize=14, fontweight='bold', pad=15)
         ax2.legend(loc='upper right', frameon=True, fancybox=True)

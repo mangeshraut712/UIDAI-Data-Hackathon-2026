@@ -121,13 +121,19 @@ class IITLevelAnalytics:
         print("="*60)
         
         # Prepare state-level features
-        state_stats = self.df_enrol.groupby('state').agg({
+        state_stats = self.df_enrol.groupby('state', observed=True).agg({
             'total': 'sum',
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum'
         }).reset_index()
         
+        eligible = state_stats['total'] > 0
+        excluded = state_stats.loc[~eligible, 'state'].tolist()
+        if excluded:
+            print(f"   Excluding states without positive enrolment: {excluded}")
+        state_stats = state_stats.loc[eligible].reset_index(drop=True)
+
         state_stats['child_pct'] = state_stats['age_0_5'] / state_stats['total'] * 100
         state_stats['youth_pct'] = state_stats['age_5_17'] / state_stats['total'] * 100
         state_stats['adult_pct'] = state_stats['age_18_greater'] / state_stats['total'] * 100
@@ -137,6 +143,19 @@ class IITLevelAnalytics:
         features = ['child_pct', 'youth_pct', 'adult_pct', 'log_total']
         X = state_stats[features].values
         
+        # Two PCA components need two samples. Identical feature vectors
+        # have zero variance and cannot initialize t-SNE with PCA.
+        if len(np.unique(X, axis=0)) < 2:
+            reason = "Need at least two distinct state profiles with positive enrolment"
+            print(f"   Skipping t-SNE and PCA: {reason}")
+            return {
+                'state_stats': state_stats,
+                'excluded_states': excluded,
+                'status': 'unavailable',
+                'pca_variance': None,
+                'reason': reason,
+            }
+
         # Standardize
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
@@ -215,6 +234,8 @@ class IITLevelAnalytics:
         
         return {
             'state_stats': state_stats,
+            'excluded_states': excluded,
+            'status': 'available',
             'pca_variance': pca.explained_variance_ratio_
         }
     

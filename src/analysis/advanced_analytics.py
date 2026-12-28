@@ -159,26 +159,46 @@ class AdvancedAnalytics:
         print("="*60)
         
         # State-level features
-        state_stats = self.df_enrol.groupby('state').agg({
+        state_stats = self.df_enrol.groupby('state', observed=True).agg({
             'total': 'sum',
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum'
         }).reset_index()
         
+        usable = state_stats['total'] > 0
+        excluded = state_stats.loc[~usable, 'state'].tolist()
+        if excluded:
+            print(f"   Excluding states without positive enrolment: {excluded}")
+        state_stats = state_stats.loc[usable].reset_index(drop=True)
+
+        def unavailable(reason):
+            print(f"   Four-cluster comparison unavailable: {reason}")
+            return {
+                'status': 'unavailable', 'reason': reason,
+                'state_stats': state_stats, 'excluded_states': excluded,
+                'kmeans_silhouette': None, 'hier_silhouette': None,
+                'ch_kmeans': None, 'ch_hier': None, 'n_dbscan_clusters': None,
+            }
+
+        # Silhouette and CH require more observations than clusters.
+        if len(state_stats) <= 4:
+            return unavailable("need at least five states with positive enrolment")
+
         state_stats['child_pct'] = state_stats['age_0_5'] / state_stats['total'] * 100
         state_stats['youth_pct'] = state_stats['age_5_17'] / state_stats['total'] * 100
         state_stats['adult_pct'] = state_stats['age_18_greater'] / state_stats['total'] * 100
         
         # Feature matrix
         X = state_stats[['child_pct', 'youth_pct', 'adult_pct']].values
+        if len(np.unique(X, axis=0)) < 4:
+            return unavailable("need four distinct age profiles")
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
         
         # 1. K-Means
         kmeans = KMeans(n_clusters=4, random_state=42, n_init=10)
         kmeans_labels = kmeans.fit_predict(X_scaled)
-        kmeans_silhouette = silhouette_score(X_scaled, kmeans_labels)
         
         # 2. DBSCAN
         dbscan = DBSCAN(eps=0.8, min_samples=2)
@@ -188,6 +208,9 @@ class AdvancedAnalytics:
         # 3. Hierarchical
         hierarchical = AgglomerativeClustering(n_clusters=4, linkage='ward')
         hier_labels = hierarchical.fit_predict(X_scaled)
+        if len(set(kmeans_labels)) != 4 or len(set(hier_labels)) != 4:
+            return unavailable("models did not produce four distinct clusters")
+        kmeans_silhouette = silhouette_score(X_scaled, kmeans_labels)
         hier_silhouette = silhouette_score(X_scaled, hier_labels)
         
         # Calinski-Harabasz Index (higher is better)
@@ -212,6 +235,8 @@ class AdvancedAnalytics:
             print(f"      States: {', '.join(cluster_data['state'].head(5).tolist())}...")
         
         return {
+            'status': 'available',
+            'excluded_states': excluded,
             'state_stats': state_stats,
             'kmeans_silhouette': kmeans_silhouette,
             'hier_silhouette': hier_silhouette,

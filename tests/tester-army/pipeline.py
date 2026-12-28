@@ -64,10 +64,16 @@ with tempfile.TemporaryDirectory(prefix='uidai-qa-') as temp:
     tables = {g: pd.read_parquet(workspace / 'data/processed' / f'{g}_combined.parquet') for g in groups} if result.returncode == 0 else {}
     dashboard = workspace / 'visualizations/interactive/dashboard.html'
     if mode == 'browser':
-        from plotly.offline import get_plotlyjs
-        bundle = workspace / 'plotly.js'
-        bundle.write_text(get_plotlyjs())
-        browser = subprocess.run(['node', str(ROOT / 'tests/tester-army/dashboard.mjs'), str(dashboard), str(bundle)], capture_output=True, text=True, env=env, timeout=60)
+        if result.returncode:
+            sys.exit(result.returncode)
+        def totals(group):
+            return tables[group].groupby('state')[groups[group]].sum().sum(axis=1)
+
+        ratios = (totals('demographic') / totals('enrolment')).to_dict()
+        browser = subprocess.run(
+            ['node', str(ROOT / 'tests/tester-army/dashboard.mjs'), str(dashboard), json.dumps(ratios)],
+            capture_output=True, text=True, env=env, timeout=60,
+        )
         if browser.returncode:
             print(browser.stderr, file=sys.stderr)
             sys.exit(browser.returncode)

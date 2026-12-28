@@ -174,26 +174,33 @@ def main():
     results = []
     total_start = time.time()
     
+    # Every stage after the optional refresh reads its processed tables.
+    refresh_failed = False
     for module_path, description in pipeline:
+        if refresh_failed:
+            results.append((description, "SKIPPED"))
+            continue
         if not module_path.exists():
             print(f"{C['YELLOW']}! Warning: {module_path.name} not found, failed{C['END']}")
-            results.append((description, False))
-            continue
-        
-        success = execute_module(module_path, description, args.timeout)
-        results.append((description, success))
+            success = False
+        else:
+            success = execute_module(module_path, description, args.timeout)
+        results.append((description, "SUCCESS" if success else "FAILED"))
+        if module_path.stem == "comprehensive_analysis" and not success:
+            refresh_failed = True
+            print("Data refresh failed. Skipping stages that require refreshed tables.")
     
     # Summary
     print("\n" + f"{C['BOLD']}{'='*80}{C['END']}")
     print(f"{C['BOLD']}                         FINAL PIPELINE SUMMARY{C['END']}")
     print(f"{C['BOLD']}{'='*80}{C['END']}")
     
-    for description, success in results:
-        status = f"{C['GREEN']}SUCCESS{C['END']}" if success else f"{C['RED']}FAILED {C['END']}"
-        print(f"[{status}] | {description}")
-    
+    colors = {"SUCCESS": C["GREEN"], "FAILED": C["RED"], "SKIPPED": C["YELLOW"]}
+    for description, status in results:
+        print(f"[{colors[status]}{status:<7}{C['END']}] | {description}")
+
     total_duration = time.time() - total_start
-    success_count = sum(1 for _, success in results if success)
+    success_count = sum(1 for _, status in results if status == "SUCCESS")
     
     print(f"\n{C['BOLD']}Final Status:{C['END']} {success_count}/{len(results)} Modules Succeeded")
     print(f"{C['BOLD']}Total Execution Time:{C['END']} {total_duration/60:.1f} minutes")

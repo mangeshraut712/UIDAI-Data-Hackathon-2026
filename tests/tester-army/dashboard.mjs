@@ -5,14 +5,23 @@ try {
  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
  let stage = 'initial';
  const errors = []; page.on('pageerror', e => errors.push(stage + ': ' + e.message + ' ' + e.stack));
- await page.route('**/*', async route => {
-   if (route.request().url().includes('cdn.plot.ly')) await route.fulfill({ contentType: 'text/javascript', body: await readFile(process.argv[3], 'utf8') });
-   else await route.abort();
- });
+ // Render the actual export without substituting a different Plotly build.
+ await page.route('**/*', route => route.abort());
  await page.setContent(await readFile(process.argv[2], 'utf8'));
  await expect(page.locator('.plotly-graph-div .main-svg').first()).toBeVisible();
  await expect(page.locator('.plotly-graph-div')).toHaveCount(8);
  await expect(page.locator('#chart5 .slider-label').first()).toBeVisible();
+ const expected = JSON.parse(process.argv[3]);
+ const ratios = await page.locator('#chart6').evaluate(el =>
+   Object.fromEntries(el.calcdata[0].map((point, i) => [el.data[0].y[i], point.x]))
+ );
+ expect(Object.keys(ratios).sort()).toEqual(Object.keys(expected).sort());
+ for (const [state, value] of Object.entries(expected)) expect(ratios[state]).toBeCloseTo(value, 7);
+ const shares = await page.locator('#chart7').evaluate(el =>
+   el.calcdata[0].map((_, i) => el.calcdata.reduce((sum, trace) => sum + trace[i].s, 0))
+ );
+ expect(shares).toHaveLength(6);
+ for (const total of shares) expect(total).toBeCloseTo(100, 5);
  // Select a real rendered monthly slider control; verify the plotted month changed.
  stage = 'slider';
  const before = await page.locator('#chart5').evaluate(el => el._fullLayout.sliders[0].active);

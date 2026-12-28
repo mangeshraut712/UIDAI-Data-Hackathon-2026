@@ -188,6 +188,8 @@ python src/visualization/generate_infographic.py
 python src/visualization/interactive_dashboard.py
 ```
 
+The dashboard embeds one copy of the Plotly renderer bundled with the installed Python package. The HTML file is larger, but charts work offline and use the same data format as the exporter.
+
 ---
 
 ## 📊 Datasets
@@ -347,5 +349,7 @@ _Analysis pipeline from raw data to dashboards and report outputs._
 Run `npm ci` and `npm run test:tester-army` with Node 22.12+ and Python dependencies from `requirements.txt`. Seven official e2e SDK CLI journeys run the real Python pipeline using disposable synthetic aggregate inputs. See [flow inventory and verification limits](docs/TESTER_ARMY.md).
 
 Select a data workspace explicitly: `python3 run_analysis.py --base-dir /path/to/workspace`. To run only selected stages, append `--modules comprehensive_analysis generate_infographic interactive_dashboard`. Use `--timeout SECONDS` to set a positive per-module deadline (default 600). The default workspace is the current directory.
+
+If a requested `comprehensive_analysis` refresh fails, the summary marks downstream stages as `SKIPPED` and the command exits with status 1. To render an existing set of processed tables intentionally, run with `--modules interactive_dashboard` alone.
 
 [Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)

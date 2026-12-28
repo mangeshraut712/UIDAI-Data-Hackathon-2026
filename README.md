@@ -267,6 +267,11 @@ retain observed zeros, while age shares require positive enrolments.
 ![Correlation Matrix](visualizations/charts/07_advanced_correlation.png)
 
 ### 9. India State Analysis
+
+Chart 09 requires a positive enrolment total for regional and age shares.
+Regenerated state bars and the age chart show exact enrolment counts,
+including for extracts smaller than one million records.
+
 ![India State Analysis](visualizations/charts/09_india_state_analysis.png)
 
 ### 10. Policy Impact Dashboard

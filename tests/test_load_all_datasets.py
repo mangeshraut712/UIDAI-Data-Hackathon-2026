@@ -157,11 +157,18 @@ def test_integral_decimal_count_keeps_all_digits(tmp_path):
 
 @pytest.mark.parametrize("name", AGE_FIELDS)
 @pytest.mark.parametrize("value", ["", "NaT", "31-02-2025"])
-def test_unusable_dates_rejected_with_source_before_reporting_success(tmp_path, name, value, capsys):
+@pytest.mark.parametrize("part", [1, 2])
+def test_unusable_dates_rejected_with_source_before_reporting_success(
+    tmp_path, name, value, part, capsys
+):
     _write_chunks(tmp_path)
-    source = f"api_data_aadhar_{name}/part2.csv"
+    source = f"api_data_aadhar_{name}/part{part}.csv"
     path = tmp_path / "data" / "raw" / source
-    path.write_text(path.read_text().replace("02-03-2025", value))
+    path.write_text(path.read_text().replace(f"0{part}-03-2025", value))
+
+    if part == 1:
+        # A later malformed file must not mask the first chunk's date error.
+        path.with_name("part2.csv").write_text("unrelated_header\n1\n")
 
     analyzer = UIDAIAnalyzer(tmp_path)
     with pytest.raises(ValueError) as error:

@@ -6,6 +6,7 @@ Professional, responsive, and fully functional
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
+from plotly.offline import get_plotlyjs_version
 from pathlib import Path
 import warnings
 
@@ -833,7 +834,7 @@ class ModernDashboard2026:
         <footer>
             <p><strong>Mangesh Bharat Raut</strong></p>
             <p>Drexel University | Team ID: UIDAI_4879</p>
-            <p style="margin-top: 20px;">Designed for UIDAI Data Hackathon 2026. Interactive components powered by Plotly 2.27.</p>
+            <p style="margin-top: 20px;">Designed for UIDAI Data Hackathon 2026. Interactive components powered by Plotly.js {get_plotlyjs_version()}.</p>
         </footer>
     </div>
     
@@ -855,7 +856,7 @@ class ModernDashboard2026:
         
         # Save
         output_file = self.output_dir / 'dashboard.html'
-        output_file.write_text(html_content)
+        output_file.write_text(html_content, encoding="utf-8")
         print(f" Dashboard saved: {output_file.absolute()}")
     
     def run(self):

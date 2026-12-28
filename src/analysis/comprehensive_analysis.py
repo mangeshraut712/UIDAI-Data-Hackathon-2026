@@ -192,17 +192,27 @@ class UIDAIAnalyzer:
         print(f"   Average Daily: {daily_enrol.mean():,.0f} enrolments")
         
         # Compare daily volumes even when weekdays have unequal coverage.
-        weekday_pattern = daily_enrol.groupby(daily_enrol.index.day_name()).mean()
-        print(f"\n   Busiest Day of Week: {weekday_pattern.idxmax()} "
-              f"({weekday_pattern.max():,.2f} per observed day)")
-        print(f"   Slowest Day of Week: {weekday_pattern.idxmin()} "
-              f"({weekday_pattern.min():,.2f} per observed day)")
+        weekday_pattern = daily_enrol.groupby(daily_enrol.index.day_of_week).mean()
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        high, low = weekday_pattern.max(), weekday_pattern.min()
+        busiest = [names[i] for i in weekday_pattern.index[weekday_pattern == high]]
+        slowest = [names[i] for i in weekday_pattern.index[weekday_pattern == low]]
+        if len(weekday_pattern) == 1:
+            print(f"   Only {busiest[0]} observed ({high:,.2f} per observed day)")
+        elif high == low:
+            print(f"   No difference across observed weekdays ({high:,.2f} per observed day)")
+        else:
+            for rank, days, mean in [("Busiest", busiest, high), ("Slowest", slowest, low)]:
+                unit = "Day" if len(days) == 1 else "Days"
+                print(f"   {rank} {unit} of Week: {', '.join(days)} ({mean:,.2f} per observed day)")
 
         insights['enrolment'] = {
             'peak_day': daily_enrol.idxmax(),
             'peak_value': daily_enrol.max(),
             'avg_daily': daily_enrol.mean(),
-            'busiest_weekday': weekday_pattern.idxmax()
+            # Preserve the original alphabetical tie-break for singular callers.
+            'busiest_weekday': min(busiest),
+            'busiest_weekdays': busiest,
         }
         
         # Demographic Update Trends

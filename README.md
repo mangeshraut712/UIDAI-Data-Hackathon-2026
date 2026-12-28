@@ -296,7 +296,10 @@ including for extracts smaller than one million records.
 For processed data with multiple timestamps on one date, the daily summary, district activity,
 weekday comparisons and chart 12 use calendar-day totals. Missing dates
 are excluded. The summary ranks weekdays by mean enrolments per observed
-date, including recorded zeros. The peak day is the individual date with
+date, including recorded zeros. The report lists tied weekdays together.
+The returned `busiest_weekdays` lists all leaders in calendar order, while
+`busiest_weekday` keeps the first alphabetically for existing callers.
+The peak day is the individual date with
 the highest total. With fewer than six observed days the seasonal model can
 still draw a forecast, but its validation score and spread are unavailable.
 

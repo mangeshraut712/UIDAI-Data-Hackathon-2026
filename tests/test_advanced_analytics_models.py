@@ -107,3 +107,23 @@ def test_weekend_statistics_give_each_observed_date_one_vote():
     assert reference["cohens_d"] == 0
     for metric in ("mann_whitney", "cohens_d", "levene"):
         assert actual[metric] == reference[metric]
+
+
+def test_regional_comparison_uses_chart_groups(monkeypatch):
+    states = ["Punjab", "Haryana", "Rajasthan", "Telangana", "Kerala", "Assam", "Goa", "Sikkim"]
+    frame = pd.DataFrame({
+        "date": pd.date_range("2025-01-01", periods=len(states)),
+        "state": states,
+        "total": range(10, 18),
+    })
+    observed = []
+    kruskal = aa.stats.kruskal
+
+    def capture(*groups):
+        observed.extend(group.tolist() for group in groups)
+        return kruskal(*groups)
+
+    monkeypatch.setattr(aa.stats, "kruskal", capture)
+    _bare(frame).advanced_statistical_tests()
+    # Sikkim contributes to the chart's Other slice, not a named group.
+    assert observed == [[10, 11, 12], [13, 14], [15], [16]]

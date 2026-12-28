@@ -1,4 +1,6 @@
 """normalize_state_names should drop missing values instead of emitting Nan."""
+from io import StringIO
+
 import numpy as np
 import pandas as pd
 
@@ -115,3 +117,17 @@ def test_ampersand_folded_aliases_do_not_collide() -> None:
 
     conflicts = {key: values for key, values in folded.items() if len(values) > 1}
     assert not conflicts, f"aliases collide after folding '&' to 'AND': {conflicts}"
+
+
+def test_numeric_state_codes_are_independent_of_csv_type_inference() -> None:
+    for rows in ("100000,8\n0,9\n", "100000,8\n0,9\n,1\n"):
+        frame = pd.read_csv(StringIO("state,count\n" + rows))
+        assert normalize_state_names(frame).empty
+
+
+def test_numeric_text_is_excluded_without_losing_real_state_counts() -> None:
+    frame = pd.read_csv(StringIO(
+        "region,count\nGoa,3\n 100000.0 ,8\n0,9\n123456,2\nWESTBENGAL,4\n"
+    ))
+    cleaned = normalize_state_names(frame, state_column="region")
+    assert cleaned.set_index("region")["count"].to_dict() == {"Goa": 3, "West Bengal": 4}

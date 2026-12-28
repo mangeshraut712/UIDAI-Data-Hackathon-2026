@@ -212,17 +212,28 @@ class UIDAIAnalyzer:
         print(f"   Lowest Day: {daily_enrol.idxmin().strftime('%d-%m-%Y')} ({daily_enrol.min():,} enrolments)")
         print(f"   Average Daily: {daily_enrol.mean():,.0f} enrolments")
         
-        # Week-wise pattern
-        df_enrol['weekday'] = df_enrol['date'].dt.day_name()
-        weekday_pattern = df_enrol.groupby('weekday')['total_enrolments'].sum()
-        print(f"\n   Busiest Day of Week: {weekday_pattern.idxmax()} ({weekday_pattern.max():,})")
-        print(f"   Slowest Day of Week: {weekday_pattern.idxmin()} ({weekday_pattern.min():,})")
-        
+        # Compare daily volumes even when weekdays have unequal coverage.
+        weekday_pattern = daily_enrol.groupby(daily_enrol.index.day_of_week).mean()
+        names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        high, low = weekday_pattern.max(), weekday_pattern.min()
+        busiest = [names[i] for i in weekday_pattern.index[weekday_pattern == high]]
+        slowest = [names[i] for i in weekday_pattern.index[weekday_pattern == low]]
+        if len(weekday_pattern) == 1:
+            print(f"   Only {busiest[0]} observed ({high:,.2f} per observed day)")
+        elif high == low:
+            print(f"   No difference across observed weekdays ({high:,.2f} per observed day)")
+        else:
+            for rank, days, mean in [("Busiest", busiest, high), ("Slowest", slowest, low)]:
+                unit = "Day" if len(days) == 1 else "Days"
+                print(f"   {rank} {unit} of Week: {', '.join(days)} ({mean:,.2f} per observed day)")
+
         insights['enrolment'] = {
             'peak_day': daily_enrol.idxmax(),
             'peak_value': daily_enrol.max(),
             'avg_daily': daily_enrol.mean(),
-            'busiest_weekday': weekday_pattern.idxmax()
+            # Preserve the original alphabetical tie-break for singular callers.
+            'busiest_weekday': min(busiest),
+            'busiest_weekdays': busiest,
         }
         
         # Demographic Update Trends

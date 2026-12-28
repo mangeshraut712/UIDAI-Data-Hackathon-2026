@@ -14,7 +14,7 @@ def simulate(tmp_path, monkeypatch):
     state = np.random.get_state()
 
     def run(weekend=0, region=0, infra=0, rework=0):
-        draws = [np.full(100, x) for x in (weekend, region, infra, rework, 1000, 47, 20)]
+        draws = [np.broadcast_to(x, (100,)).copy() for x in (weekend, region, infra, rework, 1000, 47, 20)]
         with patch.object(np.random, 'normal', side_effect=draws):
             return analyst.monte_carlo_impact_simulation(100)
 
@@ -35,8 +35,15 @@ def test_independent_boosts_and_unpriced_rework(simulate):
 
 
 def test_central_interval_labels_match_percentiles(simulate, capsys):
-    simulate()
-    assert capsys.readouterr().out.count('90% simulation interval') == 2
+    result = simulate(region=np.linspace(0, 1, 100))
+    output = capsys.readouterr().out
+    for key, spec in (("additional_enrolments_annual", ",.0f"), ("roi_percentage", ".1f")):
+        lower, upper = np.percentile(result["results"][key], [5, 95])
+        assert lower < upper
+        assert result["stats"][key]["p5"] == pytest.approx(lower)
+        assert result["stats"][key]["p95"] == pytest.approx(upper)
+        unit = "%" if key == "roi_percentage" else ""
+        assert f"90% simulation interval: [{lower:{spec}}{unit}, {upper:{spec}}{unit}]" in output
 
 
 def test_roi_break_even_and_interval_on_chart(simulate, monkeypatch):

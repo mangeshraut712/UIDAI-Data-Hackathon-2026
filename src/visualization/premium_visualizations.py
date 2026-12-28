@@ -716,7 +716,8 @@ class PremiumVisualizations:
                     ha='center', va='center', color='white')
             fig.text(x, 0.85, label, fontsize=10, ha='center', va='center', color='white')
         
-        # Key insights section
+        fig.text(0.12, 0.80, 'ORIGINAL STUDY FINDINGS', fontsize=14,
+                 fontweight='bold', color=COLORS['dark'])
         insights = [
             (' Child Enrolment Gap', '19-29% in NE states\nTarget: +50% coverage', COLORS['primary']),
             (' Weekend Service Gap', '62% lower on Saturdays\nOpportunity: +270K/month', COLORS['accent']),
@@ -725,7 +726,7 @@ class PremiumVisualizations:
         ]
         
         for i, (title, desc, color) in enumerate(insights):
-            y = 0.76 - i * 0.065
+            y = 0.76 - i * 0.045
             fig.text(0.12, y, title, fontsize=13, fontweight='bold', color=color)
             fig.text(0.35, y, desc, fontsize=10, color='#444444', va='center')
         
@@ -735,6 +736,9 @@ class PremiumVisualizations:
         
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_states)))
         bars = ax1.barh(range(len(top_states)), top_states.values, color=colors)
+        if not top_states.any():
+            ax1.set_xlim(0, 1)
+            ax1.set_xticks([0])
         ax1.set_yticks(range(len(top_states)))
         ax1.set_yticklabels(top_states.index, fontsize=10)
         ax1.set_title('Top 10 States by Enrolment', fontsize=14, fontweight='bold', pad=10)
@@ -753,15 +757,20 @@ class PremiumVisualizations:
                    self.df_enrol['age_18_greater'].sum()]
         colors = [COLORS['primary'], COLORS['secondary'], COLORS['accent']]
         
-        wedges, texts, autotexts = ax2.pie(age_data, autopct='%1.1f%%', 
-                                          colors=colors, 
-                                          wedgeprops=dict(width=0.6, edgecolor='white'))
         ax2.set_title('Age Distribution', fontsize=12, fontweight='bold')
-        ax2.legend(['0-5 yrs', '5-17 yrs', '18+ yrs'], loc='center left', 
-                  bbox_to_anchor=(0.9, 0.5), fontsize=9)
-        
+        if sum(age_data) > 0:
+            wedges, texts, autotexts = ax2.pie(age_data, autopct=lambda pct: f"{pct:.1f}%" if pct else "",
+                                              colors=colors,
+                                              wedgeprops=dict(width=0.6, edgecolor='white'))
+            ax2.legend(['0-5 yrs', '5-17 yrs', '18+ yrs'], loc='center left',
+                      bbox_to_anchor=(0.9, 0.5), fontsize=9)
+
+        else:
+            ax2.set_axis_off()
+            ax2.text(0.5, 0.5, 'No enrolments', ha='center', va='center', transform=ax2.transAxes)
+
         # Recommendations box
-        fig.text(0.45, 0.28, 'TOP RECOMMENDATIONS', fontsize=14, fontweight='bold', color=COLORS['dark'])
+        fig.text(0.45, 0.28, 'ORIGINAL STUDY RECOMMENDATIONS', fontsize=14, fontweight='bold', color=COLORS['dark'])
         recommendations = [
             '1. Weekend service pilot (+270K/month)',
             '2. North-East mobile drives (+50% child enrol)',

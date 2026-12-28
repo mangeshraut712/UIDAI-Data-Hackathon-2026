@@ -290,6 +290,11 @@ The simulation assumes 10% of released infrastructure capacity converts to extra
 
 ### Executive Summary Infographic
 
+The executive summary shows exact totals from the current files. Both
+infographics mark historical findings and recommendations as original
+study material. The ROI estimates also come from that study. When total
+enrolments are zero, the age panel displays “No enrolments”.
+
 The summary and Key Insights cards count records, states, distinct state and district pairs, and calendar months across all three datasets. Months without observations are excluded. If no dates are available the month card shows N/A.
 
 ![Executive Summary](visualizations/infographics/01_executive_summary.png)

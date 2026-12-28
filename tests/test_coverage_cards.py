@@ -58,3 +58,45 @@ def test_state_map_coverage_uses_observed_months_and_district_pairs(tmp_path, mo
     cards = dict(zip(labels[::2], labels[1::2]))
     assert cards["Districts"] == str(n)
     assert cards["Months with data"] == str(n)
+
+
+@pytest.mark.parametrize("summary", [True, False])
+@pytest.mark.parametrize("count", [0, 123])
+def test_summary_distinguishes_current_counts_from_original_study(
+    tmp_path, monkeypatch, summary, count
+):
+    monkeypatch.chdir(tmp_path)
+    folder = Path("data/processed")
+    folder.mkdir(parents=True)
+    frame = pd.DataFrame({
+        "state": ["Goa"], "district": ["North"], "date": [pd.Timestamp("2025-01-01")],
+        "age_0_5": count, "age_5_17": 0, "age_18_greater": 0,
+        "demo_age_5_17": 10, "demo_age_17_": 5, "bio_age_5_17": 17, "bio_age_17_": 3,
+    })
+    for name in ("enrolment", "demographic", "biometric"):
+        frame.to_parquet(folder / f"{name}_combined.parquet")
+    figures = []
+    monkeypatch.setattr(plt, "savefig", lambda *args, **kwargs: figures.append(plt.gcf()))
+    if summary:
+        create_premium_infographic()
+    else:
+        charts = PremiumVisualizations()
+        charts.load_data()
+        charts.create_key_insights()
+    fig, = figures
+    labels = [text.get_text() for text in fig.texts]
+    assert "ORIGINAL STUDY FINDINGS" in labels
+    assert "ORIGINAL STUDY RECOMMENDATIONS" in labels
+    if summary:
+        assert "ORIGINAL STUDY ROI ESTIMATES" in labels
+        assert [t.get_text() for t in fig.texts if t.get_position()[1] == 0.762] == [
+            str(count), "15", "20"
+        ]
+    age = fig.axes[1]
+    if count == 0:
+        assert fig.axes[0].get_xlim()[0] == 0
+        assert not age.patches
+        assert any("No enrolments" in t.get_text() for t in age.texts)
+    else:
+        assert len(age.patches) == 3
+        assert [t.get_text() for t in age.texts if t.get_text()] == ["100.0%"]

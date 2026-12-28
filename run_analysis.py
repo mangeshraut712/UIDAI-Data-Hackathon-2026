@@ -46,6 +46,12 @@ def check_environment():
 MODULE_TIMEOUT_SECONDS = 600
 
 
+def validate_timeout(seconds):
+    """Reject invalid deadlines before launching a child or starting its timer."""
+    if not 0 < seconds <= threading.TIMEOUT_MAX:
+        raise ValueError(f"timeout must be positive and at most {threading.TIMEOUT_MAX} seconds")
+
+
 def stream_process(cmd, timeout, emit=print):
     """Run cmd, emitting its output live; kill it after `timeout` seconds.
 
@@ -53,6 +59,7 @@ def stream_process(cmd, timeout, emit=print):
     exits, so a wait(timeout=...) after the read loop can never time out;
     a timer has to kill the child instead.
     """
+    validate_timeout(timeout)
     process = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
@@ -126,8 +133,10 @@ def main():
         'iit_level_analytics', 'premium_visualizations', 'wow_factor', 'generate_infographic',
         'interactive_dashboard'])
     args = parser.parse_args()
-    if args.timeout <= 0:
-        parser.error('--timeout must be positive')
+    try:
+        validate_timeout(args.timeout)
+    except ValueError as error:
+        parser.error(f'--{error}')
     workspace = args.base_dir.resolve()
     if not workspace.is_dir():
         parser.error('--base-dir must be an existing directory')

@@ -32,7 +32,7 @@ def test_exact_median_survives_default_export(tmp_path, dtype, left):
     assert isinstance(filled["count"].iloc[1], Fraction)
 
 
-@pytest.mark.parametrize("bad", [Fraction(1, 3), "unknown"])
+@pytest.mark.parametrize("bad", [Fraction(1, 3), "unknown", 1.25, float("inf")])
 def test_unsupported_fraction_column_names_problem(tmp_path, bad):
     frame = pd.DataFrame({"count": [Fraction(3, 2), bad]})
     with pytest.raises(ValueError, match="Unsupported value in column .*count"):
@@ -69,3 +69,22 @@ def test_exact_median_with_unfilled_chunk_round_trips(tmp_path, missing):
     assert result.iloc[:3].tolist() == [left, Fraction(2 * left + 1, 2), left + 1]
     assert result.isna().tolist() == [False, False, False, True]
     pd.testing.assert_frame_equal(combined, before)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_exact_median_and_float_median_chunks_round_trip(tmp_path, reverse):
+    large = 2**63 + 1
+    starts = [1, large]
+    if reverse:
+        starts.reverse()
+    chunks = [pd.DataFrame({"count": pd.Series([n, None, n + 1], dtype="UInt64")})
+              for n in starts]
+    combined = pd.concat([handle_missing_values(chunk, "fill_median") for chunk in chunks])
+    original = combined.copy()
+    path = tmp_path / "mixed.parquet"
+    with localcontext() as context:
+        context.prec = 5
+        save_processed_data(combined, path)
+    expected = [value for n in starts for value in (n, Fraction(2 * n + 1, 2), n + 1)]
+    assert pd.read_parquet(path)["count"].tolist() == expected
+    pd.testing.assert_frame_equal(combined, original)

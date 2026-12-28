@@ -104,7 +104,7 @@ class PremiumVisualizations:
                         alpha=0.3, color=COLORS['primary'])
         ax1.plot(daily_enrol['date'], daily_enrol['total'], 
                 color=COLORS['primary'], linewidth=2, label='Daily Enrolments')
-        rolling = daily_enrol['total'].rolling(7, center=True).mean()
+        rolling = daily_enrol.rolling('7D', on='date', center=True, min_periods=7)['total'].mean()
         ax1.plot(daily_enrol['date'], rolling, 
                 color=COLORS['secondary'], linewidth=2.5, linestyle='--', label='7-Day Average')
         ax1.set_title('New Enrolment Trends', fontsize=14, fontweight='bold', pad=10)
@@ -489,8 +489,9 @@ class PremiumVisualizations:
                 linewidth=1.5, label='Actual Enrolments', alpha=0.8)
         
         # Rolling averages
-        rolling_7 = daily['total'].rolling(7, center=True).mean()
-        rolling_30 = daily['total'].rolling(30, center=True).mean()
+        rolling_7 = daily.rolling('7D', on='date', center=True, min_periods=7)['total'].mean()
+        # Keep the existing even-width alignment: 15 days before through 14 after.
+        rolling_30 = daily.rolling('30D', on='date', center=True, min_periods=30, closed='left')['total'].mean()
         ax1.plot(daily['date'], rolling_7, color=COLORS['secondary'], 
                 linewidth=2, label='7-Day Moving Avg')
         ax1.plot(daily['date'], rolling_30, color=COLORS['accent'], 

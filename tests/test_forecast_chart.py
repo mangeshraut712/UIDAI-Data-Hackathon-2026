@@ -67,3 +67,22 @@ def test_weekend_surplus_note_clears_sunday_label(chart):
     labels = figure.axes[1].texts
     note = labels[-1].get_bbox_patch().get_window_extent()
     assert not any(note.overlaps(label.get_window_extent()) for label in labels[:-1])
+
+
+@pytest.mark.parametrize("method, label, width", [
+    ("create_temporal_analysis", "7-Day Average", 7),
+    ("create_forecast_analysis", "7-Day Moving Avg", 7),
+    ("create_forecast_analysis", "30-Day Moving Avg", 30),
+])
+def test_centered_means_require_complete_calendar_windows(chart, tmp_path, method, label, width):
+    dates = pd.date_range("2025-01-01", periods=75).delete(36)
+    series = pd.Series(np.arange(len(dates), dtype=float), index=dates)
+    series.iloc[14] = 0
+    view = PremiumVisualizations.__new__(PremiumVisualizations)
+    view.output_dir = tmp_path
+    view.df_enrol = view.df_demo = view.df_bio = pd.DataFrame({"date": dates, "total": series.values})
+    getattr(view, method)()
+    trend = chart.figures[-1].axes[0]
+    line = next(line for line in trend.lines if line.get_label() == label)
+    expected = series.asfreq("D").rolling(width, center=True).mean().loc[dates]
+    np.testing.assert_allclose(line.get_ydata(), expected, equal_nan=True)

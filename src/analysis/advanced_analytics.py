@@ -283,8 +283,8 @@ class AdvancedAnalytics:
             residual = decomposition.resid.dropna()
         
         # Rolling statistics
-        rolling_mean = daily.rolling(window=7).mean()
-        rolling_std = daily.rolling(window=7).std()
+        # Missing dates are not zero enrolments and cannot complete a week.
+        rolling_mean = daily.rolling('7D', min_periods=7).mean()
         
         results = {}
 

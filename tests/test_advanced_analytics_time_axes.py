@@ -63,6 +63,8 @@ def test_forecast_uses_the_calendar_day_axis_across_gaps(monkeypatch):
     out = _bare(df).advanced_time_series_forecast(forecast_days=1)
 
     assert np.isclose(out["forecast"][0], 31.0)
+    assert out["rolling_mean"].iloc[-2] == 5
+    assert pd.isna(out["rolling_mean"].iloc[-1])
 
 
 def test_isolation_forest_only_scores_observed_district_pairs():

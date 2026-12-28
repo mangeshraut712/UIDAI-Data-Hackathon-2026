@@ -4,6 +4,7 @@ Data preprocessing utilities for UIDAI Hackathon
 from fractions import Fraction
 
 import pandas as pd
+from pandas.io.parsers import TextFileReader
 import numpy as np
 import re
 from pathlib import Path
@@ -138,7 +139,7 @@ AMPERSAND_FOLDED_STATE_MAPPING = dict(
 )
 
 
-def load_data(filepath: Union[str, Path], **kwargs) -> pd.DataFrame:
+def load_data(filepath: Union[str, Path], **kwargs) -> Union[pd.DataFrame, TextFileReader]:
     """
     Load data from various formats with error handling
     
@@ -148,13 +149,22 @@ def load_data(filepath: Union[str, Path], **kwargs) -> pd.DataFrame:
         **kwargs: Additional arguments for pandas read functions
         
     Returns:
-        pd.DataFrame: Loaded data
+        A DataFrame for ordinary reads. CSV reads with chunksize or
+        iterator=True return an unconsumed TextFileReader. Use it as
+        a context manager so the file closes even on an early exit::
+
+            with load_data(path, chunksize=10000) as batches:
+                for batch in batches:
+                    print(len(batch))
     """
     path = Path(filepath)
     suffix = path.suffix.lower()
     try:
         if suffix == '.csv':
             df = pd.read_csv(path, **kwargs)
+            if isinstance(df, TextFileReader):
+                print(f" Opened CSV reader for {path}")
+                return df
         elif suffix in {'.xls', '.xlsx'}:
             df = pd.read_excel(path, **kwargs)
         elif suffix == '.parquet':
@@ -450,7 +460,7 @@ def create_age_groups(ages: pd.Series) -> pd.Series:
 
 def aggregate_by_time(df: pd.DataFrame, date_column: str, freq: str = 'ME') -> pd.DataFrame:
     """
-    Aggregate data by time period
+    Aggregate by period, treating UIDAI DD-MM-YYYY dates as day-first.
     
     Args:
         df: Input dataframe
@@ -461,10 +471,23 @@ def aggregate_by_time(df: pd.DataFrame, date_column: str, freq: str = 'ME') -> p
     Returns:
         pd.DataFrame: Row counts per period, with the period as the index
     """
-    freq_map = {'M': 'ME', 'Q': 'QE', 'Y': 'YE'}
+    # Offset objects work on both pandas 2.1 and newer alias conventions.
+    freq_map = {
+        'M': pd.offsets.MonthEnd(), 'ME': pd.offsets.MonthEnd(),
+        'Q': pd.offsets.QuarterEnd(startingMonth=12), 'QE': pd.offsets.QuarterEnd(startingMonth=12),
+        'Y': pd.offsets.YearEnd(), 'YE': pd.offsets.YearEnd(),
+    }
     grouped_freq = freq_map.get(freq, freq)
     work = df.copy()
-    work[date_column] = pd.to_datetime(work[date_column])
+    # Normalize only UIDAI date strings. A global dayfirst flag can also
+    # reinterpret ISO dates, and the two formats can occur in the same column.
+    dates = work[date_column]
+    if isinstance(dates.dtype, pd.CategoricalDtype):
+        dates = dates.astype(object)
+    dates = dates.replace(
+        r'^\s*(\d{2})-(\d{2})-(\d{4})\s*$', r'\3-\2-\1', regex=True
+    )
+    work[date_column] = pd.to_datetime(dates)
     return (
         work.groupby(pd.Grouper(key=date_column, freq=grouped_freq))
         .size()
@@ -475,7 +498,11 @@ def aggregate_by_time(df: pd.DataFrame, date_column: str, freq: str = 'ME') -> p
 
 def save_processed_data(df: pd.DataFrame, filepath: Union[str, Path], format: str = 'parquet'):
     """
-    Save processed data in efficient format
+    Save processed data without a row-number column.
+
+    A named DatetimeIndex, such as the period labels from aggregate_by_time,
+    is saved as the first column. Rename it before saving if a data column
+    already uses the same name. Other indexes are omitted.
     
     Args:
         df: DataFrame to save
@@ -485,14 +512,16 @@ def save_processed_data(df: pd.DataFrame, filepath: Union[str, Path], format: st
     path = Path(filepath)
     kind = (format or '').strip().lower()
     try:
+        if kind not in {'parquet', 'csv', 'excel'}:
+            raise ValueError(f"Unsupported format: {format}")
+        if isinstance(df.index, pd.DatetimeIndex) and df.index.name is not None:
+            df = df.reset_index()
         if kind == 'parquet':
             df.to_parquet(path, index=False, compression='gzip')
         elif kind == 'csv':
             df.to_csv(path, index=False)
-        elif kind == 'excel':
-            df.to_excel(path, index=False)
         else:
-            raise ValueError(f"Unsupported format: {format}")
+            df.to_excel(path, index=False)
         
         print(f" Saved {len(df):,} rows to {path}")
     except Exception as e:

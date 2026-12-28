@@ -14,8 +14,10 @@ from pathlib import Path
 import warnings
 
 if __package__:
+    from .observed_trends import month_ticks, plot_observed
     from .dataset_coverage import dataset_coverage
 else:  # Direct script invocation
+    from observed_trends import month_ticks, plot_observed
     from dataset_coverage import dataset_coverage
 
 warnings.filterwarnings('ignore')
@@ -105,9 +107,7 @@ class PremiumVisualizations:
         # 1. Enrolment trends
         daily_enrol = _daily_totals(self.df_enrol)
         ax1 = axes[0]
-        ax1.fill_between(daily_enrol['date'], daily_enrol['total'], 
-                        alpha=0.3, color=COLORS['primary'])
-        ax1.plot(daily_enrol['date'], daily_enrol['total'], 
+        plot_observed(ax1, daily_enrol['date'], daily_enrol['total'],
                 color=COLORS['primary'], linewidth=2, label='Daily Enrolments')
         rolling = daily_enrol.rolling('7D', on='date', center=True, min_periods=7)['total'].mean()
         ax1.plot(daily_enrol['date'], rolling, 
@@ -121,9 +121,7 @@ class PremiumVisualizations:
         # 2. Demographic updates
         daily_demo = _daily_totals(self.df_demo)
         ax2 = axes[1]
-        ax2.fill_between(daily_demo['date'], daily_demo['total'], 
-                        alpha=0.3, color=COLORS['secondary'])
-        ax2.plot(daily_demo['date'], daily_demo['total'], 
+        plot_observed(ax2, daily_demo['date'], daily_demo['total'],
                 color=COLORS['secondary'], linewidth=2, label='Daily Demographic Updates')
         ax2.set_title('Demographic Update Trends', fontsize=14, fontweight='bold', pad=10)
         ax2.set_ylabel('Daily Updates', fontsize=11)
@@ -134,9 +132,7 @@ class PremiumVisualizations:
         # 3. Biometric updates
         daily_bio = _daily_totals(self.df_bio)
         ax3 = axes[2]
-        ax3.fill_between(daily_bio['date'], daily_bio['total'], 
-                        alpha=0.3, color=COLORS['accent'])
-        ax3.plot(daily_bio['date'], daily_bio['total'], 
+        plot_observed(ax3, daily_bio['date'], daily_bio['total'],
                 color=COLORS['accent'], linewidth=2, label='Daily Biometric Updates')
         ax3.set_title('Biometric Update Trends', fontsize=14, fontweight='bold', pad=10)
         ax3.set_xlabel('Date', fontsize=11)
@@ -348,21 +344,10 @@ class PremiumVisualizations:
         monthly = self.df_enrol.groupby(periods)['total'].sum()
         # Month ordinals preserve the spacing of gaps without inventing zero totals.
         positions = monthly.index.asi8
-        ax4.fill_between(positions, monthly.values, alpha=0.3, color=COLORS['purple'])
-        ax4.plot(positions, monthly.values, 'o-', color=COLORS['purple'],
-                 linewidth=2.5, markersize=8)
+        plot_observed(ax4, monthly.index, monthly.values, color=COLORS['purple'],
+                      marker='o', linewidth=2.5, markersize=8)
 
-        # Keep the endpoints and leave room for labels even when observations cluster.
-        ticks = [0] if len(positions) else []
-        if len(positions) > 1:
-            spacing = (positions[-1] - positions[0]) / 12
-            for i in range(1, len(positions) - 1):
-                if (positions[i] - positions[ticks[-1]] >= spacing
-                        and positions[-1] - positions[i] >= spacing):
-                    ticks.append(i)
-            ticks.append(len(positions) - 1)
-            if len(ticks) > 12:  # Twelve equal intervals include thirteen endpoints.
-                ticks.pop(len(ticks) // 2)
+        ticks = month_ticks(positions)
         label_format = '%b' if monthly.index.year.nunique() == 1 else '%b\n%Y'
         ax4.set_xticks(positions[ticks])
         ax4.set_xticklabels(monthly.index[ticks].strftime(label_format), fontsize=10)
@@ -490,8 +475,7 @@ class PremiumVisualizations:
         
         # 1. Historical trends with forecast
         ax1 = axes[0]
-        ax1.fill_between(daily['date'], daily['total'], alpha=0.3, color=COLORS['primary'])
-        ax1.plot(daily['date'], daily['total'], color=COLORS['primary'], 
+        plot_observed(ax1, daily['date'], daily['total'], color=COLORS['primary'],
                 linewidth=1.5, label='Actual Enrolments', alpha=0.8)
         
         # Rolling averages

@@ -99,5 +99,7 @@ def test_multiple_observations_cannot_fill_a_missing_day(chart, tmp_path, method
     getattr(view, method)()
     axes = chart.figures[-1].axes
     for axis in axes if method == "create_temporal_analysis" else axes[:1]:
-        np.testing.assert_array_equal(axis.lines[0].get_ydata(), [100] * 6)
+        np.testing.assert_array_equal(axis.lines[0].get_ydata(), [100, 100, np.nan, 100, 100, 100, 100])
+        assert len(axis.collections[0].get_paths()) == 2
+        assert axis.lines[0].get_marker() == "o"
     assert np.isnan(axes[0].lines[1].get_ydata()).all()

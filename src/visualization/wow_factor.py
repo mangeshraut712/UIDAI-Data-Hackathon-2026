@@ -29,6 +29,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.regions import REPORT_REGIONS
+from src.visualization.observed_trends import month_ticks, plot_observed
 from src.visualization.dataset_coverage import dataset_coverage
 
 # ============================================================================
@@ -177,11 +178,11 @@ class WowFactorVisualizations:
         months = self.df_enrol['date'].dt.to_period('M')
         monthly = self.df_enrol.groupby(months)['total'].sum()
         
-        x = range(len(monthly))
-        ax4.fill_between(x, monthly.values, alpha=0.3, color=COLORS['primary'])
-        ax4.plot(x, monthly.values, color=COLORS['primary'], linewidth=2, marker='o')
-        ax4.set_xticks(x)
-        ax4.set_xticklabels([str(m) for m in monthly.index], rotation=45, ha='right')
+        plot_observed(ax4, monthly.index, monthly.values, color=COLORS['primary'],
+                      linewidth=2, marker='o', markersize=6)
+        labeled = monthly.index[month_ticks(monthly.index.asi8)]
+        ax4.set_xticks(labeled.asi8)
+        ax4.set_xticklabels([str(m) for m in labeled], rotation=45, ha='right')
         ax4.set_ylabel('Enrolments', fontweight='bold')
         ax4.yaxis.set_major_locator(plt.MaxNLocator(integer=True))
         ax4.set_ylim(bottom=0)

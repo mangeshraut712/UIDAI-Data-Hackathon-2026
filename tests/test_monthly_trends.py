@@ -31,9 +31,11 @@ def test_monthly_totals(tmp_path, monkeypatch, dates, labels, totals, gaps):
 
     axis = figures[0].axes[3]
     line = axis.lines[0]
-    assert list(line.get_ydata()) == totals
+    observed = pd.notna(line.get_ydata())
+    assert list(line.get_ydata()[observed]) == totals
+    assert len(axis.collections[0].get_paths()) == 1 + sum(gap > 1 for gap in gaps)
     assert [' '.join(t.get_text().split()) for t in axis.get_xticklabels()] == labels
-    positions = line.get_xdata()
+    positions = line.get_xdata()[observed]
     assert list(positions[1:] - positions[:-1]) == gaps
 
 
@@ -54,7 +56,7 @@ def test_sparse_month_labels_fit_without_dropping_points(tmp_path, monkeypatch):
     fig.set_dpi(300)
     fig.canvas.draw()
     axis = fig.axes[3]
-    positions = axis.lines[0].get_xdata()
+    positions = axis.lines[0].get_xdata()[pd.notna(axis.lines[0].get_ydata())]
     assert list(positions - positions[0]) == offsets
     ticks = axis.get_xticks()
     assert (ticks[0], ticks[-1]) == (positions[0], positions[-1])

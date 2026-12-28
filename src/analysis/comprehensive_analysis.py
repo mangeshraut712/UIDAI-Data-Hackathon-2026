@@ -74,7 +74,7 @@ class UIDAIAnalyzer:
         for name, fields in age_fields.items():
             print(f"\n Loading {name.title()} Data...")
             directory = self.base_dir / 'data' / 'raw' / f'api_data_aadhar_{name}'
-            dtypes = {'state': 'category', 'district': 'category', 'pincode': 'int32'}
+            dtypes = {'state': 'category', 'district': 'category', 'pincode': 'string'}
             dtypes.update(dict.fromkeys(fields, 'string'))
             chunks = []
             total = 0
@@ -108,6 +108,17 @@ class UIDAIAnalyzer:
                 if dates.isna().any():
                     raise ValueError(f"{source}: missing or invalid date (expected DD-MM-YYYY)")
                 df['date'] = dates
+                # Parse before narrowing: a float intermediate can round a
+                # fractional identifier onto a different, valid pincode.
+                if df['pincode'].isna().any():
+                    raise ValueError(f"{source}: missing pincode")
+                try:
+                    codes = df['pincode'].map(_parse_count)
+                except ValueError as error:
+                    raise ValueError(f"{source}: expected a nonnegative whole pincode") from error
+                if codes.max() > np.iinfo(np.int32).max:
+                    raise ValueError(f"{source}: out-of-range pincode")
+                df['pincode'] = codes.astype('int32')
                 for field in fields:
                     if df[field].isna().any():
                         raise ValueError(f"{source}: missing count in {field}")

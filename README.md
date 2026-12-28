@@ -156,6 +156,10 @@ Each raw CSV chunk must contain exactly one `date`, `state`, `district`,
 loader reports the file and repeated fields if a required header occurs
 more than once. Extra metadata columns are ignored.
 
+The loader checks pincodes as exact nonnegative integers before storing
+them as `int32`. Fractional or out-of-range identifiers stop the load
+with the source filename instead of being rounded into another group.
+
 For joined DataFrames, `handle_missing_values` fills each column independently
 even when labels repeat. Median filling skips nonnumeric columns. Mode filling
 leaves columns with no observed values unchanged.

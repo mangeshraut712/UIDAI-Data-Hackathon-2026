@@ -140,7 +140,9 @@ AMPERSAND_FOLDED_STATE_MAPPING = dict(
 )
 
 
-def load_data(filepath: Union[str, Path], **kwargs) -> Union[pd.DataFrame, TextFileReader]:
+def load_data(
+    filepath: Union[str, Path], **kwargs
+) -> Union[pd.DataFrame, Dict[Union[str, int], pd.DataFrame], TextFileReader]:
     """
     Load data from various formats with error handling
     
@@ -150,7 +152,9 @@ def load_data(filepath: Union[str, Path], **kwargs) -> Union[pd.DataFrame, TextF
         **kwargs: Additional arguments for pandas read functions
         
     Returns:
-        A DataFrame for ordinary reads. CSV reads with chunksize or
+        A DataFrame for ordinary reads. Excel reads with sheet_name=None
+        or a list return a dictionary of DataFrames keyed by sheet name
+        or index, in the order returned by pandas. CSV reads with chunksize or
         iterator=True return an unconsumed TextFileReader. Use it as
         a context manager so the file closes even on an early exit::
 
@@ -168,6 +172,10 @@ def load_data(filepath: Union[str, Path], **kwargs) -> Union[pd.DataFrame, TextF
                 return df
         elif suffix in {'.xls', '.xlsx'}:
             df = pd.read_excel(path, **kwargs)
+            if isinstance(df, dict):
+                unit = "sheet" if len(df) == 1 else "sheets"
+                print(f" Loaded {len(df)} {unit} from {path}")
+                return df
         elif suffix == '.parquet':
             df = pd.read_parquet(path, **kwargs)
         else:

@@ -393,46 +393,37 @@ class ModernDashboard2026:
         """Modern animated bar chart"""
         print("Creating animated timeline...")
         
-        # Monthly aggregation for top states
-        self.df_enrol['month'] = pd.to_datetime(self.df_enrol['date']).dt.to_period('M')
-        
-        top_states = self.df_enrol.groupby('state')['total'].sum().nlargest(10).index
-        monthly_data = self.df_enrol[self.df_enrol['state'].isin(top_states)].groupby(['month', 'state'])['total'].sum().reset_index()
-        monthly_data['month_str'] = monthly_data['month'].astype(str)
-        
-        
-        # Build manually with go.Bar to prevent binary encoding
-        # Get all months to create frames
-        months = sorted(monthly_data['month_str'].unique())
-        
-        # Create initial frame (first month)
-        first_month = monthly_data[monthly_data['month_str'] == months[0]]
-        
-        fig = go.Figure(data=[go.Bar(
-            x=first_month['state'].tolist(),
-            y=first_month['total'].tolist(),
-            marker_color=COLORS[:len(first_month)],
-            text=first_month['total'].tolist(),
-            textposition='auto',
-        )])
-        
-        # Create frames for animation - convert all data to lists
-        frames = []
-        for month in months:
-            month_data = monthly_data[monthly_data['month_str'] == month]
-            frames.append(go.Frame(
-                data=[go.Bar(
-                    x=month_data['state'].tolist(),
-                    y=month_data['total'].tolist(),
-                    marker_color=COLORS[:len(month_data)],
-                    text=month_data['total'].tolist(),
-                    textposition='auto',
-                )],
-                name=month
-            ))
-        
-        fig.frames = frames
-        
+        # Preserve a state's position and colour even when a month has no row for it.
+        enrol = self.df_enrol
+        periods = pd.to_datetime(enrol['date']).dt.to_period('M')
+        months = sorted(periods.dropna().unique())
+        states = sorted(enrol.groupby('state', observed=True)['total'].sum().nlargest(10).index)
+        monthly = enrol.groupby([periods, 'state'], observed=True)['total'].sum(min_count=1)
+
+        def monthly_traces(month):
+            counts = [monthly.get((month, state)) for state in states]
+            values = [None if pd.isna(value) else int(value) for value in counts]
+            bars = go.Bar(
+                x=states, y=values, marker_color=COLORS[:len(states)],
+                text=values, textposition='auto',
+            )
+            # Plotly omits bar labels at zero height, including measured zeros.
+            labels = go.Scatter(
+                x=states, y=[0] * len(states), mode='text', hoverinfo='skip',
+                text=['N/A' if v is None else '0' if v == 0 else '' for v in values],
+                textposition='top center',
+            )
+            return [bars, labels]
+
+        if not months or not states:
+            fig = go.Figure()
+            fig.add_annotation(text='No dated state enrolments available', showarrow=False)
+            return fig
+
+        frames = [go.Frame(data=monthly_traces(month), name=str(month)) for month in months]
+        fig = go.Figure(data=frames[0].data, frames=frames)
+        peak = max((v for frame in frames for v in frame.data[0].y if v is not None), default=0)
+
         # Add animation controls
         fig.update_layout(
             updatemenus=[{
@@ -485,8 +476,8 @@ class ModernDashboard2026:
                       font=dict(size=20, color='#000000')),
             xaxis_title='State',
             yaxis_title='Enrolments',
-            xaxis=dict(categoryorder='array', categoryarray=sorted(monthly_data['state'].unique())),
-            yaxis=dict(range=[0, int(monthly_data['total'].max()) * 1.1]),
+            xaxis=dict(categoryorder='array', categoryarray=states, type='category'),
+            yaxis=dict(range=[0, max(1, peak * 1.1)]),
             template='plotly_white',
             showlegend=False,
             barmode='relative'
@@ -745,7 +736,7 @@ class ModernDashboard2026:
                     {fig1_html}
                 </div>
                 <div class="card">
-                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals.</p>
+                    <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals. State positions and colours stay fixed across months. N/A marks a missing observation and 0 marks a recorded zero.</p>
                     {fig5_html}
                 </div>
             </div>

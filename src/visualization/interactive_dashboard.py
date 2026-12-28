@@ -100,7 +100,7 @@ class ModernDashboard2026:
         print("Creating geographic treemap...")
         
         # State aggregation
-        state_data = self.df_enrol.groupby('state')['total'].sum().reset_index()
+        state_data = self.df_enrol.groupby('state', observed=True)['total'].sum().reset_index()
         state_data = state_data.sort_values('total', ascending=False).head(25)
         
         fig = px.treemap(
@@ -128,7 +128,7 @@ class ModernDashboard2026:
         print("Creating 3D scatter plot...")
         
         # State-level aggregation
-        state_stats = self.df_enrol.groupby('state').agg({
+        state_stats = self.df_enrol.groupby('state', observed=True).agg({
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum',
@@ -197,8 +197,8 @@ class ModernDashboard2026:
         print("Creating lollipop chart...")
         
         # 1. Prepare Data
-        s_enrol = self.df_enrol.groupby('state')['total'].sum().reset_index()
-        demo_grouped = self.df_demo.groupby('state')[['demo_age_5_17', 'demo_age_17_']].sum()
+        s_enrol = self.df_enrol.groupby('state', observed=True)['total'].sum().reset_index()
+        demo_grouped = self.df_demo.groupby('state', observed=True)[['demo_age_5_17', 'demo_age_17_']].sum()
         demo_grouped['total_updates'] = demo_grouped.sum(axis=1)
         s_demo = demo_grouped[['total_updates']].reset_index()
         
@@ -297,9 +297,9 @@ class ModernDashboard2026:
         print("Creating correlation heatmap...")
         
         # 1. Aggregations
-        s_enrol = self.df_enrol.groupby('state')['total'].sum()
-        s_demo = self.df_demo.groupby('state')[['demo_age_5_17', 'demo_age_17_']].sum().sum(axis=1)
-        s_bio = self.df_bio.groupby('state')[['bio_age_5_17', 'bio_age_17_']].sum().sum(axis=1)
+        s_enrol = self.df_enrol.groupby('state', observed=True)['total'].sum()
+        s_demo = self.df_demo.groupby('state', observed=True)[['demo_age_5_17', 'demo_age_17_']].sum().sum(axis=1)
+        s_bio = self.df_bio.groupby('state', observed=True)[['bio_age_5_17', 'bio_age_17_']].sum().sum(axis=1)
         
         # 2. Proper Merge
         df_sys = pd.concat([s_enrol, s_demo, s_bio], axis=1, join='inner')
@@ -342,7 +342,7 @@ class ModernDashboard2026:
         print("Creating sunburst diagram...")
         
         # Prepare hierarchical data
-        state_age = self.df_enrol.groupby('state').agg({
+        state_age = self.df_enrol.groupby('state', observed=True).agg({
             'age_0_5': 'sum',
             'age_5_17': 'sum',
             'age_18_greater': 'sum'
@@ -352,6 +352,13 @@ class ModernDashboard2026:
         state_age['total_age'] = state_age['age_0_5'] + state_age['age_5_17'] + state_age['age_18_greater']
         state_age = state_age.nlargest(15, 'total_age')
         
+        if state_age.empty:
+            fig = go.Figure()
+            fig.add_annotation(text='No observed states for age distribution', showarrow=False)
+            fig.update_xaxes(visible=False)
+            fig.update_yaxes(visible=False)
+            return fig
+
         # Create data for sunburst
         data = []
         for _, row in state_age.iterrows():

@@ -194,6 +194,11 @@ python src/visualization/generate_infographic.py
 python src/visualization/interactive_dashboard.py
 ```
 
+Dashboard state charts use only states observed in their source tables.
+The update ranking requires both an enrolment and a demographic record
+with positive total enrolments. A recorded zero for updates remains visible.
+Correlations use states shared by all three tables.
+
 The dashboard embeds one copy of the Plotly renderer bundled with the installed Python package. The HTML file is larger, but charts work offline and use the same data format as the exporter.
 
 ---

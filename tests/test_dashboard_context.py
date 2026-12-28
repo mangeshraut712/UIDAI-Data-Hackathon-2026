@@ -2,13 +2,13 @@
 
 import pandas as pd
 import pytest
-from plotly.offline import get_plotlyjs
+from plotly.offline import get_plotlyjs, get_plotlyjs_version
 
 from src.visualization.interactive_dashboard import ModernDashboard2026
 
 
 @pytest.mark.parametrize('children', [10, 80])
-def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, children):
+def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, children, monkeypatch):
     dashboard = ModernDashboard2026.__new__(ModernDashboard2026)
     dashboard.output_dir = tmp_path
     dashboard.df_enrol = pd.DataFrame([
@@ -29,9 +29,19 @@ def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, 
     assert profile.layout.xaxis.title.text == 'Enrolment Share (%)'
     assert profile.data[0].y[0] == 'All enrolments'
 
+    # Simulate a non-UTF-8 locale even on hosts where UTF-8 is the default.
+    path_type = type(tmp_path)
+    write_text = path_type.write_text
+
+    def ascii_default(path, data, encoding=None, **kwargs):
+        return write_text(path, data, encoding=encoding or "ascii", **kwargs)
+
+    monkeypatch.setattr(path_type, "write_text", ascii_default)
     dashboard.create_dashboard()
     html = (tmp_path / 'dashboard.html').read_text(encoding='utf-8')
     assert html.count(get_plotlyjs()) == 1
+    assert f"powered by Plotly.js {get_plotlyjs_version()}." in html
+    assert "← Analysis overview" in html
     assert 'Original study estimates' in html
     assert 'Stacked bars' in html
     assert 'up to five states' in html

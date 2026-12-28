@@ -509,10 +509,12 @@ class AdvancedAnalytics:
         weekday_totals = daily_enrol[~is_weekend]
         
         both = len(weekend_totals) > 0 and len(weekday_totals) > 0
-        mw = stats.mannwhitneyu(weekend_totals, weekday_totals, alternative='two-sided') if both else None
+        mw = None
+        if both and daily_enrol.nunique() > 1:
+            mw = stats.mannwhitneyu(weekend_totals, weekday_totals, alternative='two-sided')
         report('mann_whitney', '2. Mann-Whitney U (weekend vs weekday)', mw,
                'Significant difference', 'Insufficient evidence of a difference',
-               'need observations in both groups')
+               'need observations in both groups and variation across daily totals')
 
         # 3. Kruskal-Wallis H test (across regions)
         region_groups = []
@@ -525,7 +527,10 @@ class AdvancedAnalytics:
         print(f"   Rows outside named regions (chart Other): {excluded}")
         
         if len(region_groups) >= 2:
-            varies = any(np.any(group != region_groups[0][0]) for group in region_groups)
+            # Regions can each be constant yet differ from one another.
+            lowest = min(group.min() for group in region_groups)
+            highest = max(group.max() for group in region_groups)
+            varies = lowest < highest
             kw = stats.kruskal(*region_groups) if varies else None
             report('kruskal_wallis', '3. Kruskal-Wallis H (regional comparison)', kw,
                    'Significant regional difference', 'Insufficient evidence of a regional difference',

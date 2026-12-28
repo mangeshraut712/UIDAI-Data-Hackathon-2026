@@ -231,7 +231,7 @@ The dashboard embeds one copy of the Plotly renderer bundled with the installed 
 | **Biometric Updates** | 1,861,108 | 48 | 974 | 19,707 | Mar-Dec 2025 |
 | **TOTAL** | **4,938,813** | - | - | - | **10 months** |
 
-The table above is a historical snapshot. The current basic statistics count each observed state and district pair once, excluding incomplete pairs. Districts with the same name in different states count separately.
+The table above is a historical snapshot. The current basic statistics count each observed state and district pair once, excluding missing or whitespace-only labels. These exclusions do not remove enrolments from the overall totals. Districts with the same name in different states count separately.
 
 When no dated enrolment has both a nonblank state and district, anomaly
 detection reports that it is unavailable. The remaining analyses continue.

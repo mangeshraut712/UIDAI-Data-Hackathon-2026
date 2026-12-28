@@ -272,6 +272,11 @@ The summary and Key Insights cards count records, states, distinct state and dis
 
 ## 📊 Statistical Validation
 
+Time-based validation keeps all observations from one calendar date in the
+same partition. The feature importance forest retains individual rows.
+The neural predictor sums enrolments per state and date before fitting,
+so recording the same total in multiple batches does not add training days.
+
 | Test | Statistic | p-value | Result |
 |------|-----------|---------|--------|
 | Chi-square (Child Disparity) | χ²=913,965 | p<0.0001 | **Significant** |

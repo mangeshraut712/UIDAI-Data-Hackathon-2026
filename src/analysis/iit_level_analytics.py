@@ -585,7 +585,8 @@ class IITLevelAnalytics:
         print("NEURAL NETWORK ENSEMBLE PREDICTOR")
         print("="*60)
         
-        df = self.df_enrol.groupby(['date', 'state'], observed=True)['total'].sum().reset_index()
+        days = self.df_enrol['date'].dt.normalize()
+        df = self.df_enrol.groupby([days, 'state'], observed=True)['total'].sum().reset_index()
         if df.empty:
             raise ValueError("Neural prediction requires dated enrolments")
 

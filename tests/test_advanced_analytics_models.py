@@ -166,3 +166,28 @@ def test_constant_regions_with_different_levels_still_support_rank_comparison():
     result = _bare(frame).advanced_statistical_tests()
     assert result["kruskal_wallis"]["p_value"] < 0.05
     assert result["mann_whitney"]["p_value"] is None
+
+
+def test_forest_uses_whole_calendar_days_for_intraday_observations(monkeypatch):
+    seen = []
+
+    def capture(model, X, y, cv, scoring):
+        seen.extend(cv)
+        return np.ones(len(cv))
+
+    monkeypatch.setattr(aa, "cross_val_score", capture)
+    df = _daily(range(7))
+    later = df.assign(date=df.date + pd.Timedelta(hours=12)).iloc[:-1]
+    rows = pd.concat([later, df], ignore_index=True)
+    original = rows.copy()
+    _bare(rows).feature_importance_analysis()
+    ordered = rows.date.sort_values().dt.normalize().reset_index(drop=True)
+    assert len(seen) == 2
+    for train, test in seen:
+        assert ordered.iloc[train].max() < ordered.iloc[test].min()
+        assert ordered.iloc[test].nunique() >= 2
+    pd.testing.assert_frame_equal(rows, original)
+
+    seen.clear()
+    _bare(rows[rows.date.dt.day <= 5]).feature_importance_analysis()
+    assert not seen

@@ -77,3 +77,31 @@ def test_ensemble_uses_held_out_predictions_and_refits_on_all_dates(monkeypatch)
     short = model.neural_network_predictor()
     assert short['ensemble_r2'] is None
     assert short['cv_scores'] == [None] * 3
+
+
+def test_neural_targets_are_per_state_day_even_with_intraday_rows(monkeypatch):
+    fitted = []
+
+    class RecordingModel:
+        def __init__(self, **kwargs):
+            pass
+
+        def fit(self, features, target):
+            fitted.append(target.tolist())
+            return self
+
+        def predict(self, features):
+            return np.ones(len(features))
+
+    monkeypatch.setattr(analytics, "MLPRegressor", RecordingModel)
+    model = object.__new__(analytics.IITLevelAnalytics)
+    dates = pd.date_range("2025-03-01", periods=2, freq="12h")
+    model.df_enrol = pd.DataFrame({
+        "date": list(dates) * 2, "state": ["Goa", "Goa", "Kerala", "Kerala"],
+        "total": [1, 3, 5, 7],
+    })
+    original = model.df_enrol.copy()
+    result = model.neural_network_predictor()
+    assert fitted == [[4, 12]] * 3
+    assert result["ensemble_r2"] is None
+    pd.testing.assert_frame_equal(model.df_enrol, original)

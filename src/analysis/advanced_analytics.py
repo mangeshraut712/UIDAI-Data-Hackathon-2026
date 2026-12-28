@@ -435,13 +435,14 @@ class AdvancedAnalytics:
         # Split on distinct dates, not row positions: one date has many pincode
         # rows with identical features, and none of them may straddle a split.
         # Each validation fold gets at least two dates so R² is defined.
-        dates = df['date'].drop_duplicates().to_numpy()
+        days = df['date'].dt.normalize()
+        dates = days.drop_duplicates().to_numpy()
         n_splits = min(5, len(dates) // 2 - 1)
         if n_splits >= 2:
             date_folds = TimeSeriesSplit(n_splits=n_splits).split(dates)
             folds = [
-                (np.flatnonzero(df['date'].isin(dates[train]).to_numpy()),
-                 np.flatnonzero(df['date'].isin(dates[test]).to_numpy()))
+                (np.flatnonzero(days.isin(dates[train]).to_numpy()),
+                 np.flatnonzero(days.isin(dates[test]).to_numpy()))
                 for train, test in date_folds
             ]
             cv_model = RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1, max_depth=10)

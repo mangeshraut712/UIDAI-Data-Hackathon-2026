@@ -255,7 +255,10 @@ class IITLevelAnalytics:
         print("="*60)
         
         # Daily aggregation
-        daily = self.df_enrol.groupby('date')['total'].sum().sort_index()
+        days = self.df_enrol['date'].dt.normalize()
+        daily = self.df_enrol.groupby(days)['total'].sum().sort_index()
+        if daily.empty:
+            raise ValueError("Seasonal forecasting requires dated enrolments")
         
         # Create features for Prophet-style model
         df_ts = pd.DataFrame({
@@ -294,12 +297,18 @@ class IITLevelAnalytics:
             ]
         )
         
-        # Time series cross-validation
-        tscv = TimeSeriesSplit(n_splits=3)
-        cv_scores = cross_val_score(model, X, y, cv=tscv, scoring='r2')
-        
-        print(f"   Cross-validation R2: {cv_scores.mean():.4f} (±{cv_scores.std():.4f})")
-        
+        # Reserve at least two dates per validation fold for R².
+        cv_r2 = cv_std = None
+        if len(daily) >= 6:
+            tscv = TimeSeriesSplit(n_splits=min(3, len(daily) // 2 - 1))
+            scores = cross_val_score(model, X, y, cv=tscv, scoring='r2')
+            if np.isfinite(scores).all():
+                cv_r2, cv_std = scores.mean(), scores.std()
+        if cv_r2 is None:
+            print("   Cross-validation R2: unavailable (need six dates and finite scores)")
+        else:
+            print(f"   Cross-validation R2: {cv_r2:.4f} (±{cv_std:.4f})")
+
         # Fit final model
         model.fit(X, y)
         fitted = model.predict(X)
@@ -397,8 +406,11 @@ class IITLevelAnalytics:
         ax4.set_title(f'Residual Distribution (σ = {residual_std:,.0f})', fontweight='bold')
         
         # Add normality test
-        _, p_shapiro = stats.shapiro(residuals[:500] if len(residuals) > 500 else residuals)
-        ax4.text(0.95, 0.95, f'Shapiro-Wilk p = {p_shapiro:.4f}', 
+        sample = residuals[:500]
+        diagnostic = "Shapiro-Wilk unavailable"
+        if len(sample) >= 3 and np.ptp(sample) > 0:
+            diagnostic = f"Shapiro-Wilk p = {stats.shapiro(sample).pvalue:.4f}"
+        ax4.text(0.95, 0.95, diagnostic,
                 transform=ax4.transAxes, ha='right', va='top')
         
         plt.suptitle('Prophet-Style Time Series Analysis', fontsize=14, fontweight='bold', y=1.02)
@@ -409,8 +421,8 @@ class IITLevelAnalytics:
         print(f"    Saved: 12_prophet_forecast.png")
         
         return {
-            'cv_r2': cv_scores.mean(),
-            'cv_std': cv_scores.std(),
+            'cv_r2': cv_r2,
+            'cv_std': cv_std,
             'forecast': forecast,
             'ci_95': (ci_95_lower, ci_95_upper),
             'weekly_seasonality': weekly_effect,

@@ -255,6 +255,11 @@ When regenerated, chart 06 projects 30 days from the last observed count using t
 ![t-SNE](visualizations/charts/11_tsne_pca_states.png)
 
 ### 12. Model-Based Forecast
+For processed data with multiple timestamps on one date, district activity,
+weekday comparisons and chart 12 use calendar-day totals. Missing dates
+are excluded. With fewer than six observed days the seasonal model can
+still draw a forecast, but its validation score and spread are unavailable.
+
 ![Forecast](visualizations/charts/12_prophet_forecast.png)
 
 ### 13. Monte Carlo Simulation

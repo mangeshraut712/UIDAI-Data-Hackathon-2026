@@ -88,8 +88,9 @@ class AdvancedAnalytics:
         # pincodes or source rows contributed to that day's enrolments.
         keys = ['state', 'district']
         counts = ['total', 'age_0_5', 'age_5_17', 'age_18_greater']
+        days = self.df_enrol['date'].dt.normalize()
         daily = (
-            self.df_enrol.groupby(keys + ['date'], observed=True)[counts]
+            self.df_enrol.groupby([*keys, days], observed=True)[counts]
             .sum()
             .reset_index()
         )
@@ -492,7 +493,8 @@ class AdvancedAnalytics:
             print(f"   Statistic: {statistic:.4f}, p-value: {p_value:.4e}")
             print(f"   Result: {reject if p_value < 0.05 else retain}")
 
-        daily_enrol = self.df_enrol.groupby('date')['total'].sum()
+        days = self.df_enrol['date'].dt.normalize()
+        daily_enrol = self.df_enrol.groupby(days)['total'].sum()
         # The parameters are estimated from these same data, so the ordinary
         # one-sample KS reference distribution does not apply.
         normality = None

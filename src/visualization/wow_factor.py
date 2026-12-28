@@ -83,7 +83,11 @@ class WowFactorVisualizations:
         print("  Creating India State Visualization...")
         
         # State data
-        state_stats = self.df_enrol.groupby('state').agg({
+        total = self.df_enrol['total'].sum()
+        if total <= 0:
+            raise ValueError("State map requires a positive enrolment total")
+        child_share = 100.0 * self.df_enrol['age_0_5'].sum() / total
+        state_stats = self.df_enrol.groupby('state', observed=True).agg({
             'total': 'sum',
             'age_0_5': 'sum'
         }).reset_index()
@@ -115,10 +119,11 @@ class WowFactorVisualizations:
         
         # 2. Child Enrolment Gap (Bar Chart)
         ax2 = fig.add_subplot(gs[0, 1])
-        low_child = state_stats.nsmallest(10, 'child_pct')
+        low_child = state_stats.loc[state_stats['total'] > 0].nsmallest(10, 'child_pct')
         colors_red = plt.cm.Reds(np.linspace(0.4, 0.9, len(low_child)))[::-1]
         bars2 = ax2.barh(low_child['state'], low_child['child_pct'], color=colors_red)
-        ax2.axvline(x=65, color=COLORS['success'], linestyle='--', linewidth=2, label='National Avg (65%)')
+        ax2.axvline(x=child_share, color=COLORS['success'], linestyle='--',
+                    linewidth=2, label=f'Dataset share ({child_share:.1f}%)')
         ax2.set_xlabel('Child (0-5) Enrolment %', fontweight='bold')
         ax2.set_title('States with Child Enrolment Gap', fontweight='bold', fontsize=12)
         ax2.invert_yaxis()
@@ -210,7 +215,7 @@ class WowFactorVisualizations:
             ('States/UTs', f'{self.df_enrol["state"].nunique()}'),
             ('Districts', f'{self.df_enrol["district"].nunique()}'),
             ('Pincodes', f'{self.df_enrol["pincode"].nunique():,}'),
-            ('Child %', f'{state_stats["child_pct"].mean():.1f}%'),
+            ('Child %', f'{child_share:.1f}%'),
             ('Date Range', '10 months'),
         ]
         

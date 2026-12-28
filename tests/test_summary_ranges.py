@@ -77,3 +77,23 @@ def test_daily_summary_is_unchanged_by_intraday_batches(capsys):
     assert split["enrolment"]["avg_daily"] == 105
     assert split_text == whole_text
     assert "demographic updates 180 to 240, biometric updates 90 to 120" in split_text
+
+
+def test_weekday_ranking_uses_observed_daily_means(capsys):
+    # Two Mondays total 120. Tuesday's two batches total 90 on a single date.
+    dates = pd.to_datetime(["2025-02-03 10:00", "2025-02-10 10:00",
+                            "2025-02-04 08:00", "2025-02-04 12:00"])
+    frame = pd.DataFrame({"date": dates})
+    analyzer = UIDAIAnalyzer()
+    analyzer.data = {
+        "enrolment": frame.assign(age_0_5=[120, 0, 45, 45], age_5_17=0, age_18_greater=0),
+        "demographic": frame.assign(demo_age_5_17=0, demo_age_17_=0),
+        "biometric": frame.assign(bio_age_5_17=0, bio_age_17_=0),
+    }
+    summary = analyzer.temporal_analysis()["enrolment"]
+    assert summary["busiest_weekday"] == "Tuesday"
+    assert summary["peak_day"] == dates[0].normalize()
+    assert summary["avg_daily"] == 70
+    printed = capsys.readouterr().out
+    assert "Busiest Day of Week: Tuesday (90.00 per observed day)" in printed
+    assert "Slowest Day of Week: Monday (60.00 per observed day)" in printed

@@ -191,12 +191,13 @@ class UIDAIAnalyzer:
         print(f"   Lowest Day: {daily_enrol.idxmin().strftime('%d-%m-%Y')} ({daily_enrol.min():,} enrolments)")
         print(f"   Average Daily: {daily_enrol.mean():,.0f} enrolments")
         
-        # Week-wise pattern
-        df_enrol['weekday'] = df_enrol['date'].dt.day_name()
-        weekday_pattern = df_enrol.groupby('weekday')['total_enrolments'].sum()
-        print(f"\n   Busiest Day of Week: {weekday_pattern.idxmax()} ({weekday_pattern.max():,})")
-        print(f"   Slowest Day of Week: {weekday_pattern.idxmin()} ({weekday_pattern.min():,})")
-        
+        # Compare daily volumes even when weekdays have unequal coverage.
+        weekday_pattern = daily_enrol.groupby(daily_enrol.index.day_name()).mean()
+        print(f"\n   Busiest Day of Week: {weekday_pattern.idxmax()} "
+              f"({weekday_pattern.max():,.2f} per observed day)")
+        print(f"   Slowest Day of Week: {weekday_pattern.idxmin()} "
+              f"({weekday_pattern.min():,.2f} per observed day)")
+
         insights['enrolment'] = {
             'peak_day': daily_enrol.idxmax(),
             'peak_value': daily_enrol.max(),

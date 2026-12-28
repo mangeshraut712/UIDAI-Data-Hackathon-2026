@@ -194,6 +194,7 @@ python src/visualization/generate_infographic.py
 python src/visualization/interactive_dashboard.py
 ```
 
+The daily trend breaks at missing calendar dates and keeps recorded zeros visible.
 Dashboard state charts use only states observed in their source tables.
 The treemap and age sunburst distinguish a recorded total of zero from missing state labels.
 The update ranking requires both an enrolment and a demographic record

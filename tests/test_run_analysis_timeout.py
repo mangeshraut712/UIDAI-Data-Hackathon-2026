@@ -1,5 +1,11 @@
+from pathlib import Path
+import shutil
+import subprocess
 import sys
+import threading
 import time
+
+import pytest
 
 from run_analysis import stream_process
 
@@ -25,3 +31,25 @@ def test_stream_process_reports_a_normal_exit():
     )
     assert (returncode, timed_out) == (0, False)
     assert lines == ["  a", "  b"]
+
+
+@pytest.mark.parametrize("seconds", ["nan", "inf", "1e999", str(threading.TIMEOUT_MAX + 1), "0", "-1"])
+def test_invalid_deadline_rejected_before_module_starts(tmp_path, seconds):
+    cli = tmp_path / "run_analysis.py"
+    shutil.copyfile(Path(__file__).resolve().parents[1] / cli.name, cli)
+    module = tmp_path / "src/analysis/comprehensive_analysis.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("from pathlib import Path\nPath('started').touch()\n")
+    result = subprocess.run(
+        [sys.executable, str(cli), "--timeout", seconds, "--modules", "comprehensive_analysis"],
+        cwd=tmp_path, capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 2, result.stderr
+    assert "--timeout must be positive" in result.stderr
+    assert not (tmp_path / "started").exists()
+
+
+@pytest.mark.parametrize("seconds", [float("nan"), float("inf"), threading.TIMEOUT_MAX + 1])
+def test_stream_process_rejects_unsupported_deadlines_before_launch(seconds):
+    with pytest.raises(ValueError, match="timeout"):
+        stream_process([sys.executable, "-c", "pass"], seconds)

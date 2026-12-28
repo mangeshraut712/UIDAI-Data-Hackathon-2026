@@ -156,6 +156,10 @@ Each raw CSV chunk must contain exactly one `date`, `state`, `district`,
 loader reports the file and repeated fields if a required header occurs
 more than once. Extra metadata columns are ignored.
 
+For joined DataFrames, `handle_missing_values` fills each column independently
+even when labels repeat. Median filling skips nonnumeric columns. Mode filling
+leaves columns with no observed values unchanged.
+
 ### Installation
 
 ```bash

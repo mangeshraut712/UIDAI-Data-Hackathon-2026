@@ -129,7 +129,8 @@ UIDAI Data Hackathon 2026/
 │   │   ├── 12_prophet_forecast.png
 │   │   └── 13_monte_carlo_simulation.png
 │   ├── infographics/
-│   │   └── 01_executive_summary.png      # VIP Executive Summary
+│   │   ├── 01_executive_summary.png      # VIP Executive Summary
+│   │   └── 02_key_insights.png           # Key Insights
 │   └── interactive/
 │       └── dashboard.html                # Deployment-ready Plotly dashboard
 │
@@ -178,10 +179,10 @@ The analysis summary reports observed daily and state ranges and compares update
 ### Generate Visualizations
 
 ```bash
-# Generate all charts
+# Generate charts and visualizations/infographics/02_key_insights.png
 python src/visualization/premium_visualizations.py
 
-# Generate executive summary infographic
+# Generate visualizations/infographics/01_executive_summary.png for the gallery
 python src/visualization/generate_infographic.py
 
 # Generate interactive dashboard
@@ -248,6 +249,9 @@ When regenerated, chart 06 projects 30 days from the last observed count using t
 ![Monte Carlo](visualizations/charts/13_monte_carlo_simulation.png)
 
 ### Executive Summary Infographic
+
+The summary and Key Insights cards count records, states, distinct state and district pairs, and calendar months across all three datasets. Months without observations are excluded. If no dates are available the month card shows N/A.
+
 ![Executive Summary](visualizations/infographics/01_executive_summary.png)
 
 ---

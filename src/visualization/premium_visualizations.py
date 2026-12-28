@@ -13,6 +13,11 @@ import seaborn as sns
 from pathlib import Path
 import warnings
 
+if __package__:
+    from .dataset_coverage import dataset_coverage
+else:  # Direct script invocation
+    from dataset_coverage import dataset_coverage
+
 warnings.filterwarnings('ignore')
 
 # Premium 2026 Color Palette
@@ -645,9 +650,9 @@ class PremiumVisualizations:
         plt.close()
         print("   Saved 08_geographic_heat_map.png")
         
-    def create_executive_infographic(self):
-        """Create premium executive summary infographic"""
-        print("Creating executive infographic...")
+    def create_key_insights(self):
+        """Create the Key Insights chart alongside the separate executive summary."""
+        print("Creating Key Insights infographic...")
         
         output_path = self.base_dir / 'visualizations/infographics'
         output_path.mkdir(parents=True, exist_ok=True)
@@ -662,14 +667,14 @@ class PremiumVisualizations:
         fig.text(0.5, 0.925, 'By Mangesh Raut | Drexel University', 
                 fontsize=12, ha='center', va='top', color='#888888', style='italic')
         
-        # Key metrics boxes
+        records, states, districts, months = dataset_coverage(self.df_enrol, self.df_demo, self.df_bio)
         metrics = [
-            ('Total Records', f'{len(self.df_enrol) + len(self.df_demo) + len(self.df_bio):,}', COLORS['primary']),
-            ('States Covered', '46', COLORS['secondary']),
-            ('Districts', '984', COLORS['accent']),
-            ('Time Period', '10 months', COLORS['purple'])
+            ('Total Records', f'{records:,}', COLORS['primary']),
+            ('States Covered', str(states), COLORS['secondary']),
+            ('Districts', str(districts), COLORS['accent']),
+            ('Months with data', months, COLORS['purple'])
         ]
-        
+
         for i, (label, value, color) in enumerate(metrics):
             x = 0.15 + i * 0.2
             rect = FancyBboxPatch((x-0.07, 0.84), 0.14, 0.06,
@@ -744,10 +749,15 @@ class PremiumVisualizations:
                 'UIDAI Data Hackathon 2026 - January 2026',
                 fontsize=9, ha='center', color='#666666')
         
-        plt.savefig(output_path / '01_executive_summary.png', dpi=300, facecolor='#f5f0e6')
+        insights = output_path / '02_key_insights.png'
+        plt.savefig(insights, dpi=300, facecolor='#f5f0e6')
         plt.close()
-        print("   Saved infographics/01_executive_summary.png")
+        print(f"   Saved {insights}")
         
+    def create_executive_infographic(self):
+        """Compatibility entry point for the Key Insights chart."""
+        return self.create_key_insights()
+
     def run_all(self):
         """Generate all premium visualizations"""
         print("="*60)
@@ -765,7 +775,7 @@ class PremiumVisualizations:
         self.create_forecast_analysis()
         self.create_correlation_matrix()
         self.create_comparative_heatmap()
-        self.create_executive_infographic()
+        self.create_key_insights()
         
         print("\n" + "="*60)
         print(" ALL PREMIUM VISUALIZATIONS COMPLETE!")

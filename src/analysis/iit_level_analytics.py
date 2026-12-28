@@ -442,7 +442,8 @@ class IITLevelAnalytics:
         print("MONTE CARLO IMPACT SIMULATION")
         print("="*60)
         
-        np.random.seed(42)
+        # Match the historical seed and algorithm without resetting the caller.
+        rng = np.random.RandomState(42)
         
         # Define parameters with uncertainty (mean, std)
         params = {
@@ -464,15 +465,17 @@ class IITLevelAnalytics:
             'net_benefit': []
         }
         
-        # Vectorized Sampling
-        weekend_boosts = np.maximum(0, np.random.normal(params['weekend_enrolments_boost'][0], params['weekend_enrolments_boost'][1], n_simulations))
-        ne_boosts = np.maximum(0, np.random.normal(params['ne_child_coverage_boost'][0], params['ne_child_coverage_boost'][1], n_simulations))
-        infra_reductions = np.maximum(0, np.random.normal(params['infrastructure_load_reduction'][0], params['infrastructure_load_reduction'][1], n_simulations))
+        def sample(name):
+            return np.maximum(0, rng.normal(*params[name], size=n_simulations))
+
+        weekend_boosts = sample('weekend_enrolments_boost')
+        ne_boosts = sample('ne_child_coverage_boost')
+        infra_reductions = sample('infrastructure_load_reduction')
         # Preserve the seeded draw order for the remaining inputs.
-        _bio_reductions = np.maximum(0, np.random.normal(params['bio_rework_reduction'][0], params['bio_rework_reduction'][1], n_simulations))
-        current_dailies = np.maximum(0, np.random.normal(params['current_daily_enrolments'][0], params['current_daily_enrolments'][1], n_simulations))
-        investments = np.maximum(0, np.random.normal(params['investment_cost_crores'][0], params['investment_cost_crores'][1], n_simulations))
-        benefit_pers = np.maximum(0, np.random.normal(params['benefit_per_enrolment_inr'][0], params['benefit_per_enrolment_inr'][1], n_simulations))
+        _bio_reductions = sample('bio_rework_reduction')
+        current_dailies = sample('current_daily_enrolments')
+        investments = sample('investment_cost_crores')
+        benefit_pers = sample('benefit_per_enrolment_inr')
         
         # Vectorized Impact Calculation
         weekend_additional = current_dailies * weekend_boosts * 104

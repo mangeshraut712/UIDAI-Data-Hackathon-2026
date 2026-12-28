@@ -15,7 +15,8 @@ def simulate(tmp_path, monkeypatch):
 
     def run(weekend=0, region=0, infra=0, rework=0):
         draws = [np.broadcast_to(x, (100,)).copy() for x in (weekend, region, infra, rework, 1000, 47, 20)]
-        with patch.object(np.random, 'normal', side_effect=draws):
+        with patch.object(np.random, 'RandomState') as generator:
+            generator.return_value.normal.side_effect = draws
             return analyst.monte_carlo_impact_simulation(100)
 
     yield run
@@ -54,3 +55,26 @@ def test_roi_break_even_and_interval_on_chart(simulate, monkeypatch):
     lines = {line.get_label(): line.get_xdata()[0] for line in axis.lines}
     assert lines['Break-even (0%)'] == 0
     assert '90% simulation interval' in axis.get_legend_handles_labels()[1]
+
+
+def test_simulation_preserves_callers_random_stream_and_seeded_results(tmp_path, monkeypatch):
+    analyst = object.__new__(IITLevelAnalytics)
+    analyst.output_dir = tmp_path
+    monkeypatch.setattr(plt, "savefig", lambda *args, **kwargs: None)
+    original = np.random.get_state()
+    try:
+        reference = np.random.RandomState(913)
+        np.random.seed(913)
+        # Leave a cached normal variate in the caller's generator.
+        np.random.normal()
+        reference.normal()
+        first = analyst.monte_carlo_impact_simulation(20)["results"]
+        np.testing.assert_array_equal(np.random.normal(size=5), reference.normal(size=5))
+        second = analyst.monte_carlo_impact_simulation(20)["results"]
+        for key in first:
+            np.testing.assert_array_equal(first[key], second[key])
+        legacy = np.random.RandomState(42)
+        legacy.normal(size=5 * 20)
+        np.testing.assert_array_equal(first["total_investment"], legacy.normal(47, 10, 20))
+    finally:
+        np.random.set_state(original)

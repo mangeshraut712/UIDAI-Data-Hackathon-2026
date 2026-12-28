@@ -167,7 +167,10 @@ class ModernDashboard2026:
         if spread == 0:
             normalized_sizes = pd.Series((min_size + max_size) / 2, index=total_values.index)
         else:
-            normalized_sizes = min_size + (max_size - min_size) * (total_values - total_values.min()) / spread
+            # Subtract before division to retain small differences in large
+            # counts. Scale only the resulting fractions to avoid integer overflow.
+            fraction = (total_values - total_values.min()) / spread
+            normalized_sizes = min_size + (max_size - min_size) * fraction
         
         # Convert all data to Python lists to prevent binary encoding
         fig = go.Figure(data=[go.Scatter3d(

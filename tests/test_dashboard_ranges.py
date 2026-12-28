@@ -168,3 +168,16 @@ def test_ratio_labels_do_not_round_positive_updates_to_zero():
     assert float(points.text[0]) == 0
     assert float(points.text[1]) == pytest.approx(0.001)
     assert float(points.text[2]) == pytest.approx(0.33)
+
+
+@pytest.mark.parametrize("dtype, totals", [
+    ("int32", [0, 50_000_000, 100_000_000]),
+    ("int64", [0, 2**57, 2**58]),
+    ("int64", [2**54, 2**54 + 1, 2**54 + 2]),
+])
+def test_scatter_scales_integer_counts_without_overflow_or_lost_differences(dtype, totals):
+    dashboard = dashboard_for(totals, [1, 2, 3])
+    dashboard.df_enrol = dashboard.df_enrol.astype({"total": dtype})
+    trace = dashboard.create_3d_scatter().data[0]
+    assert list(trace.marker.size) == pytest.approx([40, 24, 8])
+    assert list(trace.marker.color) == totals[::-1]

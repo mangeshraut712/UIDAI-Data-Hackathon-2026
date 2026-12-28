@@ -1,6 +1,7 @@
 """
 Data preprocessing utilities for UIDAI Hackathon
 """
+from decimal import Decimal
 from fractions import Fraction
 
 import pandas as pd
@@ -294,6 +295,10 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.Data
     """
     Handle missing values with various strategies
 
+    fill_zero fills only numeric dtypes. Object columns, even when they
+    contain numbers, are left unchanged. Unknown labels, flags, dates and
+    durations stay missing.
+
     For nullable integer columns, fill_median keeps the integer dtype for
     whole medians. Fractional medians use Float64 when exact, otherwise
     an object column with a Fraction for each imputed value.
@@ -316,7 +321,11 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.Data
         return df.dropna()
     
     elif strategy == 'fill_zero':
-        return df.fillna(0)
+        out = df.copy()
+        for position, dtype in enumerate(df.dtypes):
+            if pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype):
+                out.isetitem(position, df.iloc[:, position].fillna(0))
+        return out
     
     elif strategy == 'fill_median':
         out = df.copy()
@@ -496,6 +505,33 @@ def aggregate_by_time(df: pd.DataFrame, date_column: str, freq: str = 'ME') -> p
     )
 
 
+def _parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Store exact half-integer medians as decimals without changing caller data."""
+    out = df.copy(deep=False)
+    for name in df.select_dtypes(include="object"):
+        values = df[name]
+        # Use pandas' compiled inference for ordinary label columns.
+        if pd.api.types.infer_dtype(values, skipna=True) in {"string", "bytes", "integer", "empty"}:
+            continue
+        if not any(isinstance(v, Fraction) for v in values):
+            continue
+        for row, value in values.items():
+            if isinstance(value, (int, np.integer)):
+                continue
+            if isinstance(value, Fraction) and value.denominator == 2:
+                continue
+            raise ValueError(
+                f"Unsupported value in column {name!r} at row {row!r}: "
+                "expected integers or exact half-integer medians"
+            )
+        # n/2 = (5*n) * 10^-1. Construct directly to avoid context rounding.
+        out[name] = values.map(
+            lambda v: Decimal(f"{5 * v.numerator}e-1")
+            if isinstance(v, Fraction) else Decimal(int(v))
+        )
+    return out
+
+
 def save_processed_data(df: pd.DataFrame, filepath: Union[str, Path], format: str = 'parquet'):
     """
     Save processed data without a row-number column.
@@ -508,6 +544,9 @@ def save_processed_data(df: pd.DataFrame, filepath: Union[str, Path], format: st
         df: DataFrame to save
         filepath: Output filepath (str or Path)
         format: 'parquet', 'csv', or 'excel' (matched case-insensitively)
+
+    Parquet stores exact half-integer medians from nullable count columns
+    as decimals. The input retains its original integer and Fraction values.
     """
     path = Path(filepath)
     kind = (format or '').strip().lower()
@@ -517,7 +556,7 @@ def save_processed_data(df: pd.DataFrame, filepath: Union[str, Path], format: st
         if isinstance(df.index, pd.DatetimeIndex) and df.index.name is not None:
             df = df.reset_index()
         if kind == 'parquet':
-            df.to_parquet(path, index=False, compression='gzip')
+            _parquet_frame(df).to_parquet(path, index=False, compression='gzip')
         elif kind == 'csv':
             df.to_csv(path, index=False)
         else:

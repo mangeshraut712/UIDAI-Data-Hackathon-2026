@@ -704,7 +704,8 @@ class ModernDashboard2026:
         .stat-card, .feature-item {{ background: white; }}
         .stat-value {{ color: #0f766e; }}
         .grid-2 > *, .feature-grid > *, .stats-banner > * {{ min-width: 0; }}
-        .grid-2 > * {{ overflow-x: auto; }}
+        .chart-scroll {{ overflow-x: auto; }}
+        .chart-scroll:focus-visible {{ outline: 3px solid #0f766e; outline-offset: 3px; }}
         .plotly-graph-div {{ min-width: 590px; }}
         @media (max-width: 850px) {{
             .stats-banner {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 40px; }}
@@ -768,11 +769,11 @@ class ModernDashboard2026:
             <div class="grid-2">
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Temporal distribution of enrolments showing daily volume and a 7-day rolling average to identify seasonal patterns and anomalies.</p>
-                    {fig1_html}
+                    <div class="chart-scroll" role="region" aria-label="Daily enrolments" tabindex="0">{fig1_html}</div>
                 </div>
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Compare monthly enrolments for up to 10 states with the highest overall totals. State positions and colours stay fixed across months. N/A marks a missing observation and 0 marks a recorded zero.</p>
-                    {fig5_html}
+                    <div class="chart-scroll" role="region" aria-label="Monthly enrolments" tabindex="0">{fig5_html}</div>
                 </div>
             </div>
         </section>
@@ -782,15 +783,15 @@ class ModernDashboard2026:
             <div class="grid-2">
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Tile area represents new enrolments. The chart includes up to 25 states with the most enrolments.</p>
-                    {fig2_html}
+                    <div class="chart-scroll" role="region" aria-label="Enrolments by state" tabindex="0">{fig2_html}</div>
                 </div>
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">The inner ring groups enrolments by age. The outer ring breaks each age group down by state. The chart includes up to 15 states with the most enrolments.</p>
-                    {fig4_html}
+                    <div class="chart-scroll" role="region" aria-label="Age groups by state" tabindex="0">{fig4_html}</div>
                 </div>
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Stacked bars show age shares overall and for up to five states ranked by enrolment volume. States with no enrolments are omitted.</p>
-                    {fig7_html}
+                    <div class="chart-scroll" role="region" aria-label="Age shares" tabindex="0">{fig7_html}</div>
                 </div>
             </div>
         </section>
@@ -800,15 +801,15 @@ class ModernDashboard2026:
             <div class="grid-2">
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">Each point shows a state’s enrolment counts across the three age groups.</p>
-                    {fig3_html}
+                    <div class="chart-scroll" role="region" aria-label="State age distribution" tabindex="0">{fig3_html}</div>
                 </div>
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">The dots rank up to 15 states by demographic updates per new enrolment. A value of 2 means two updates for each new enrolment.</p>
-                    {fig6_html}
+                    <div class="chart-scroll" role="region" aria-label="Demographic update ratios" tabindex="0">{fig6_html}</div>
                 </div>
                 <div class="card">
                     <p style="margin-bottom: 20px; color: var(--muted);">The matrix compares state totals for new enrolments, demographic updates and biometric updates.</p>
-                    {fig8_html}
+                    <div class="chart-scroll" role="region" aria-label="Activity correlations" tabindex="0">{fig8_html}</div>
                 </div>
             </div>
         </section>

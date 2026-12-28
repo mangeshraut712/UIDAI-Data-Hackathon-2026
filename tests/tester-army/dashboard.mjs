@@ -32,6 +32,23 @@ try {
  stage = 'legend';
  await page.locator('#chart1 .legendtoggle').first().click();
  await expect.poll(() => page.locator('#chart1').evaluate(el => el.data[0].visible)).toBe('legendonly');
+ stage = 'mobile chart scrolling';
+ await page.setViewportSize({width: 320, height: 680});
+ await expect(page.locator('.card')).toHaveCount(8);
+ for (const card of await page.locator('.card').all()) {
+   const result = await card.evaluate(container => {
+     const caption = container.querySelector('p');
+     const before = caption.getBoundingClientRect().left;
+     const pane = container.querySelector('.chart-scroll') || container;
+     pane.scrollLeft = pane.scrollWidth;
+     return { moved: pane.scrollLeft > 0, captionShift: caption.getBoundingClientRect().left - before };
+   });
+   expect(result).toEqual({ moved: true, captionShift: 0 });
+ }
+ const firstChart = page.getByRole('region', {name: 'Daily enrolments', exact: true});
+ await firstChart.focus();
+ await page.keyboard.press('ArrowLeft');
+ await expect.poll(() => firstChart.evaluate(el => el.scrollLeft + el.clientWidth < el.scrollWidth - 1)).toBe(true);
  if (errors.length) throw new Error(errors.join('; '));
  console.log(JSON.stringify({ charts: 8, slider: true, legend: true, errors: 0 }));
 } finally { await browser.close(); }

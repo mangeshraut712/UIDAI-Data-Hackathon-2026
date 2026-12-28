@@ -65,3 +65,19 @@ def test_mixed_formats_still_reject_invalid_dates(invalid):
     frame = pd.DataFrame({"date": ["07-01-2026", invalid]})
     with pytest.raises(ValueError):
         aggregate_by_time(frame, "date")
+
+
+@pytest.mark.parametrize("categorical", [True, False])
+def test_uidai_days_match_loader_with_optional_padding(categorical):
+    raw = ["1-2-2025", "01-2-2025", "1-02-2025", "01-02-2025"]
+    dates = [*raw, "1-2-2025 12:34:00", "2025-02-01T03:04:05", None]
+    frame = pd.DataFrame({"date": pd.Categorical(dates) if categorical else dates})
+    original = frame.copy()
+    daily = aggregate_by_time(frame, "date", "D")
+    assert daily["count"].to_dict() == {pd.Timestamp("2025-02-01"): 6}
+    pd.testing.assert_frame_equal(frame, original)
+
+
+def test_invalid_unpadded_uidai_month_is_not_reinterpreted_as_a_day():
+    with pytest.raises(ValueError):
+        aggregate_by_time(pd.DataFrame({"date": ["2-13-2025"]}), "date")

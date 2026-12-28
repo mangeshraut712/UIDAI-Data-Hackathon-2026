@@ -308,17 +308,25 @@ class IITLevelAnalytics:
                 df_future[f'cos_{period}_{i}'] = np.cos(2 * np.pi * i * df_future['day_index'] / period)
         
         X_future = df_future[feature_cols].values
-        forecast = model.predict(X_future)
-        
-        # Confidence intervals
-        ci_80_lower = forecast - 1.28 * residual_std
-        ci_80_upper = forecast + 1.28 * residual_std
-        ci_95_lower = forecast - 1.96 * residual_std
-        ci_95_upper = forecast + 1.96 * residual_std
-        
+        raw_forecast = model.predict(X_future)
+        # Bound the regression and each endpoint separately. A clipped forecast
+        # is a display constraint, not evidence of zero underlying demand.
+        forecast = np.maximum(raw_forecast, 0)
+        clipped_days = int(np.count_nonzero(raw_forecast < 0))
+        if clipped_days:
+            print(f"   Warning: {clipped_days} daily estimates below zero were clipped. "
+                  "The trend extrapolation is unreliable on those days.")
+
+        def residual_band(multiplier):
+            width = multiplier * residual_std
+            return np.maximum(raw_forecast - width, 0), np.maximum(raw_forecast + width, 0)
+
+        ci_80_lower, ci_80_upper = residual_band(1.28)
+        ci_95_lower, ci_95_upper = residual_band(1.96)
+
         print(f"   Forecast: {forecast_days} days")
         print(f"   Mean Forecast: {forecast.mean():,.0f} enrolments/day")
-        print(f"   95% CI: [{ci_95_lower.mean():,.0f}, {ci_95_upper.mean():,.0f}]")
+        print(f"   Mean daily band endpoints (1.96 × residual SD): [{ci_95_lower.mean():,.0f}, {ci_95_upper.mean():,.0f}]")
         
         # Create visualization
         fig, axes = plt.subplots(2, 2, figsize=(16, 12))
@@ -328,11 +336,14 @@ class IITLevelAnalytics:
         ax1.plot(df_ts['ds'], y, 'b-', alpha=0.6, label='Actual', linewidth=1)
         ax1.plot(df_ts['ds'], fitted, 'r-', label='Fitted', linewidth=1.5)
         ax1.plot(df_future['ds'], forecast, 'g-', label='Forecast', linewidth=2)
-        ax1.fill_between(df_future['ds'], ci_95_lower, ci_95_upper, alpha=0.2, color='green', label='95% CI')
-        ax1.fill_between(df_future['ds'], ci_80_lower, ci_80_upper, alpha=0.3, color='green', label='80% CI')
+        ax1.fill_between(df_future['ds'], ci_95_lower, ci_95_upper, alpha=0.2, color='green', label='1.96 × residual SD')
+        ax1.fill_between(df_future['ds'], ci_80_lower, ci_80_upper, alpha=0.3, color='green', label='1.28 × residual SD')
         ax1.set_xlabel('Date', fontweight='bold')
         ax1.set_ylabel('Daily Enrolments', fontweight='bold')
-        ax1.set_title('Prophet-Style Forecast with Uncertainty', fontweight='bold')
+        title = "Seasonal forecast with residual bands"
+        if clipped_days:
+            title += f" ({clipped_days} unreliable estimates clipped to zero)"
+        ax1.set_title(title, fontweight='bold')
         ax1.legend()
         ax1.tick_params(axis='x', rotation=45)
         
@@ -340,8 +351,9 @@ class IITLevelAnalytics:
         ax2 = axes[0, 1]
         weekly_effect = df_ts.groupby('day_of_week')['y'].mean()
         days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-        colors = [COLORS['success'] if i < 5 else COLORS['danger'] for i in range(7)]
-        ax2.bar(days, weekly_effect.values, color=colors, edgecolor='black')
+        labels = [days[i] for i in weekly_effect.index]
+        colors = [COLORS['success'] if i < 5 else COLORS['danger'] for i in weekly_effect.index]
+        ax2.bar(labels, weekly_effect.values, color=colors, edgecolor='black')
         ax2.axhline(y=weekly_effect.mean(), color='black', linestyle='--', label='Average')
         ax2.set_xlabel('Day of Week', fontweight='bold')
         ax2.set_ylabel('Average Enrolments', fontweight='bold')

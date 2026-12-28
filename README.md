@@ -197,6 +197,10 @@ python src/visualization/interactive_dashboard.py
 | **Biometric Updates** | 1,861,108 | 48 | 974 | 19,707 | Mar-Dec 2025 |
 | **TOTAL** | **4,938,813** | - | - | - | **10 months** |
 
+The table above is a historical snapshot. The current basic statistics count each observed state and district pair once, excluding incomplete pairs. Districts with the same name in different states count separately.
+
+Child enrolment shares and demographic updates per 100 enrolments require positive state enrolment totals. The update ranking also requires a matching state in the update data. If no states qualify, the report marks the ranking unavailable.
+
 ---
 
 ## 📈 Visualizations

@@ -148,14 +148,15 @@ class UIDAIAnalyzer:
             print(f"   Columns: {len(df.columns)}")
             print(f"   Date Range: {df['date'].min().strftime('%d-%m-%Y')} to {df['date'].max().strftime('%d-%m-%Y')}")
             print(f"   States: {df['state'].nunique()}")
-            print(f"   Districts: {df['district'].nunique()}")
+            district_count = len(df[['state', 'district']].dropna().drop_duplicates())
+            print(f"   Districts: {district_count}")
             print(f"   Pincodes: {df['pincode'].nunique()}")
             
             stats[name] = {
                 'rows': len(df),
                 'date_range': (df['date'].min(), df['date'].max()),
                 'states': df['state'].nunique(),
-                'districts': df['district'].nunique(),
+                'districts': district_count,
                 'pincodes': df['pincode'].nunique()
             }
             
@@ -330,28 +331,35 @@ class UIDAIAnalyzer:
         
         # Insight 1: Child Enrolment Priority
         print("\n INSIGHT 1: Early Childhood Enrolment Patterns")
-        child_enrol_by_state = df_enrol.groupby('state')['age_0_5'].sum().sort_values(ascending=False)
-        total_enrol_by_state = df_enrol.groupby('state')['total'].sum()
-        child_percentage = (child_enrol_by_state / total_enrol_by_state * 100).sort_values(ascending=True).head(10)
-        
-        print("   States with LOWEST child (0-5) enrolment percentage:")
-        for state, pct in child_percentage.items():
-            print(f"      {state:25s} {pct:5.2f}%")
-        insights.append(f"Target states with low child enrolment: {', '.join(child_percentage.index[:3].tolist())}")
-        
+        totals = df_enrol.groupby('state', observed=True)[['age_0_5', 'total']].sum()
+        eligible = totals[totals['total'] > 0]
+        child_percentage = (eligible['age_0_5'] / eligible['total'] * 100).nsmallest(10)
+
+        if child_percentage.empty:
+            message = "Child enrolment ranking unavailable (no positive enrolments)"
+            print(message)
+            insights.append(message)
+        else:
+            print("   States with LOWEST child (0-5) enrolment percentage:")
+            for state, pct in child_percentage.items():
+                print(f"      {state:25s} {pct:5.2f}%")
+            insights.append(f"Target states with low child enrolment: {', '.join(child_percentage.index[:3])}")
+
         # Insight 2: Update to Enrolment Ratio
         print("\n INSIGHT 2: Update Activity vs Base Enrolment")
-        state_demo_sum = df_demo.groupby('state')['total'].sum()
-        state_enrol_sum = df_enrol.groupby('state')['total'].sum()
-        
-        # States present in both
-        common_states= state_demo_sum.index.intersection(state_enrol_sum.index)
-        update_ratio = (state_demo_sum[common_states] / state_enrol_sum[common_states] * 100).sort_values(ascending=False).head(10)
-        
-        print("   States with HIGHEST demographic update activity:")
-        for state, ratio in update_ratio.items():
-            print(f"      {state:25s} {ratio:5.2f}% update rate")
-        insights.append(f"High update activity states indicate: {', '.join(update_ratio.index[:3].tolist())}")
+        updates = df_demo.groupby('state', observed=True)['total'].sum()
+        common = updates.index.intersection(eligible.index)
+        update_ratio = (updates.loc[common] / eligible.loc[common, 'total'] * 100).nlargest(10)
+
+        if update_ratio.empty:
+            message = "Update ranking unavailable (no shared states with positive enrolments)"
+            print(message)
+            insights.append(message)
+        else:
+            print("   States with HIGHEST demographic update activity:")
+            for state, ratio in update_ratio.items():
+                print(f"      {state:25s} {ratio:5.2f}% update rate")
+            insights.append(f"High update activity states indicate: {', '.join(update_ratio.index[:3])}")
         
         # Aggregate updates cannot establish individual changes over time.
         child_updates = df_bio['bio_age_5_17'].sum()

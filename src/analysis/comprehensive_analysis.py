@@ -211,10 +211,30 @@ class UIDAIAnalyzer:
         print(f"   Peak Day: {daily_bio.idxmax().strftime('%d-%m-%Y')} ({daily_bio.max():,} updates)")
         print(f"   Average Daily: {daily_bio.mean():,.0f} updates")
         
-        self.insights.append("TEMPORAL INSIGHT: Significant variation in daily enrolment/update patterns")
+        self.insights.append(
+            self._count_ranges("Daily totals", daily_enrol, daily_demo, daily_bio)
+        )
         
         return insights
     
+    @staticmethod
+    def _count_ranges(title, enrolment, demographic, biometric):
+        def describe(values):
+            if values.empty:
+                return "unavailable"
+            if len(values) == 1:
+                return f"{values.iloc[0]:,} (one observation)"
+            low, high = values.min(), values.max()
+            if low == high:
+                return f"{low:,} (no observed difference)"
+            return f"{low:,} to {high:,}"
+
+        return (
+            f"{title} — enrolments {describe(enrolment)}, "
+            f"demographic updates {describe(demographic)}, "
+            f"biometric updates {describe(biometric)}"
+        )
+
     def geographic_analysis(self):
         """Analyze geographic patterns"""
         print("\n" + "="*80)
@@ -226,7 +246,8 @@ class UIDAIAnalyzer:
         df_enrol = self.data['enrolment'].copy()
         df_enrol['total_enrolments'] = df_enrol['age_0_5'] + df_enrol['age_5_17'] + df_enrol['age_18_greater']
         
-        state_enrol = df_enrol.groupby('state')['total_enrolments'].sum().sort_values(ascending=False).head(10)
+        all_enrol = df_enrol.groupby('state', observed=True)['total_enrolments'].sum()
+        state_enrol = all_enrol.sort_values(ascending=False).head(10)
         for rank, (state, count) in enumerate(state_enrol.items(), 1):
             print(f"   {rank:2d}. {state:25s} {count:>12,} enrolments")
         
@@ -235,7 +256,8 @@ class UIDAIAnalyzer:
         df_demo = self.data['demographic'].copy()
         df_demo['total_updates'] = df_demo['demo_age_5_17'] + df_demo['demo_age_17_']
         
-        state_demo = df_demo.groupby('state')['total_updates'].sum().sort_values(ascending=False).head(10)
+        all_demo = df_demo.groupby('state', observed=True)['total_updates'].sum()
+        state_demo = all_demo.sort_values(ascending=False).head(10)
         for rank, (state, count) in enumerate(state_demo.items(), 1):
             print(f"   {rank:2d}. {state:25s} {count:>12,} updates")
         
@@ -244,11 +266,14 @@ class UIDAIAnalyzer:
         df_bio = self.data['biometric'].copy()
         df_bio['total_updates'] = df_bio['bio_age_5_17'] + df_bio['bio_age_17_']
         
-        state_bio = df_bio.groupby('state')['total_updates'].sum().sort_values(ascending=False).head(10)
+        all_bio = df_bio.groupby('state', observed=True)['total_updates'].sum()
+        state_bio = all_bio.sort_values(ascending=False).head(10)
         for rank, (state, count) in enumerate(state_bio.items(), 1):
             print(f"   {rank:2d}. {state:25s} {count:>12,} updates")
         
-        self.insights.append("GEOGRAPHIC INSIGHT: Clear regional disparities in Aadhaar adoption and updates")
+        self.insights.append(
+            self._count_ranges("State totals", all_enrol, all_demo, all_bio)
+        )
         
         return {
             'top_enrolment_states': state_enrol,
@@ -262,6 +287,9 @@ class UIDAIAnalyzer:
         print("DEMOGRAPHIC INSIGHTS")
         print("="*80)
         
+        def share(count, total):
+            return f"{count / total * 100:5.2f}%" if total else "unavailable"
+
         # Age distribution in Enrolment
         print("\n ENROLMENT BY AGE GROUP:")
         df_enrol = self.data['enrolment']
@@ -271,9 +299,9 @@ class UIDAIAnalyzer:
         age_18_plus_total = df_enrol['age_18_greater'].sum()
         total = age_0_5_total + age_5_17_total + age_18_plus_total
         
-        print(f"   0-5 years:     {age_0_5_total:>12,} ({age_0_5_total/total*100:5.2f}%)")
-        print(f"   5-17 years:    {age_5_17_total:>12,} ({age_5_17_total/total*100:5.2f}%)")
-        print(f"   18+ years:     {age_18_plus_total:>12,} ({age_18_plus_total/total*100:5.2f}%)")
+        print(f"   0-5 years:     {age_0_5_total:>12,} ({share(age_0_5_total, total)})")
+        print(f"   5-17 years:    {age_5_17_total:>12,} ({share(age_5_17_total, total)})")
+        print(f"   18+ years:     {age_18_plus_total:>12,} ({share(age_18_plus_total, total)})")
         
         # Update rates by age
         print("\n DEMOGRAPHIC UPDATES BY AGE GROUP:")
@@ -283,8 +311,8 @@ class UIDAIAnalyzer:
         demo_18_plus = df_demo['demo_age_17_'].sum()
         demo_total = demo_5_17 + demo_18_plus
         
-        print(f"   5-17 years:    {demo_5_17:>12,} ({demo_5_17/demo_total*100:5.2f}%)")
-        print(f"   18+ years:     {demo_18_plus:>12,} ({demo_18_plus/demo_total*100:5.2f}%)")
+        print(f"   5-17 years:    {demo_5_17:>12,} ({share(demo_5_17, demo_total)})")
+        print(f"   18+ years:     {demo_18_plus:>12,} ({share(demo_18_plus, demo_total)})")
         
         print("\n BIOMETRIC UPDATES BY AGE GROUP:")
         df_bio = self.data['biometric']
@@ -293,16 +321,25 @@ class UIDAIAnalyzer:
         bio_18_plus = df_bio['bio_age_17_'].sum()
         bio_total = bio_5_17 + bio_18_plus
         
-        print(f"   5-17 years:    {bio_5_17:>12,} ({bio_5_17/bio_total*100:5.2f}%)")
-        print(f"   18+ years:     {bio_18_plus:>12,} ({bio_18_plus/bio_total*100:5.2f}%)")
+        print(f"   5-17 years:    {bio_5_17:>12,} ({share(bio_5_17, bio_total)})")
+        print(f"   18+ years:     {bio_18_plus:>12,} ({share(bio_18_plus, bio_total)})")
         
         # Calculate update rates
         print("\n UPDATE RATE ANALYSIS:")
         # This is a simplified calculation - in reality would need base population
-        bio_to_demo_ratio = bio_total / demo_total
-        print(f"   Biometric to Demographic Update Ratio: {bio_to_demo_ratio:.3f}")
+        bio_to_demo_ratio = bio_total / demo_total if demo_total else None
+        ratio_text = f"{bio_to_demo_ratio:.3f}" if demo_total else "unavailable"
+        print(f"   Biometric to Demographic Update Ratio: {ratio_text}")
         
-        self.insights.append("DEMOGRAPHIC INSIGHT: Significant difference in update patterns between age groups")
+        def compare_counts(younger, older):
+            counts = f"{younger:,} vs {older:,}"
+            return counts + (" (no observed difference)" if younger == older else "")
+
+        self.insights.append(
+            "Updates by age (5–17 vs 18+) — "
+            f"demographic {compare_counts(demo_5_17, demo_18_plus)}, "
+            f"biometric {compare_counts(bio_5_17, bio_18_plus)}"
+        )
         
         return {
             'enrolment_by_age': {

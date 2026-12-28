@@ -201,13 +201,21 @@ class PremiumVisualizations:
                      self.df_enrol['age_18_greater'].sum()]
         labels = ['0-5 years', '5-17 years', '18+ years']
         
-        wedges, texts, autotexts = ax1.pie(age_enrol, labels=labels, colors=donut_colors,
-                                           autopct='%1.1f%%', pctdistance=0.75,
-                                           wedgeprops=dict(width=0.5, edgecolor='white'),
-                                           textprops={'fontsize': 11})
-        for autotext in autotexts:
-            autotext.set_fontweight('bold')
-            autotext.set_color('white')
+        def donut(ax, counts, labels, colors, empty_message):
+            if not any(counts):
+                ax.text(0.5, 0.5, empty_message, ha='center', va='center',
+                        transform=ax.transAxes)
+                ax.set_axis_off()
+                return
+            _, _, percentages = ax.pie(
+                counts, labels=labels, colors=colors, autopct='%1.1f%%',
+                pctdistance=0.75, wedgeprops=dict(width=0.5, edgecolor='white'),
+                textprops={'fontsize': 11})
+            for text in percentages:
+                text.set_fontweight('bold')
+                text.set_color('white')
+
+        donut(ax1, age_enrol, labels, donut_colors, 'No enrolments')
         ax1.set_title('Enrolment Age Distribution', fontsize=14, fontweight='bold', pad=15)
         
         # 2. Demographic updates age distribution (donut)
@@ -216,13 +224,7 @@ class PremiumVisualizations:
         labels_demo = ['5-17 years', '18+ years']
         demo_colors = [COLORS['secondary'], COLORS['purple']]
         
-        wedges, texts, autotexts = ax2.pie(age_demo, labels=labels_demo, colors=demo_colors,
-                                           autopct='%1.1f%%', pctdistance=0.75,
-                                           wedgeprops=dict(width=0.5, edgecolor='white'),
-                                           textprops={'fontsize': 11})
-        for autotext in autotexts:
-            autotext.set_fontweight('bold')
-            autotext.set_color('white')
+        donut(ax2, age_demo, labels_demo, demo_colors, 'No demographic updates')
         ax2.set_title('Demographic Updates Age Distribution', fontsize=14, fontweight='bold', pad=15)
         
         # 3. Top 10 states comparison (grouped bar)

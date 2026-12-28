@@ -205,3 +205,44 @@ def test_extra_metadata_and_explicit_numbered_headers_remain_valid(tmp_path):
     path.write_text(f'{header},"notes, raw",age_0_5.1,notes,notes\n{row},extra,777,a,b\n')
     data = UIDAIAnalyzer(tmp_path).load_all_datasets()
     assert data["enrolment"]["age_0_5"].tolist() == [0, 0]
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+@pytest.mark.parametrize("kind", ["no-files", "headers-only"])
+def test_missing_source_rows_preserve_previous_load(tmp_path, name, kind, capsys):
+    _write_chunks(tmp_path)
+    analyzer = UIDAIAnalyzer(tmp_path)
+    previous = analyzer.load_all_datasets()
+    capsys.readouterr()
+    folder = tmp_path / "data/raw" / f"api_data_aadhar_{name}"
+    for chunk in sorted(folder.glob("*.csv")):
+        if kind == "no-files":
+            chunk.rename(chunk.with_suffix(".pending"))
+        else:
+            chunk.write_text(chunk.read_text().splitlines()[0] + "\n")
+    with pytest.raises(ValueError) as error:
+        analyzer.load_all_datasets()
+    assert folder.name in str(error.value)
+    reason = "no CSV files" if kind == "no-files" else "no data rows"
+    assert reason in str(error.value)
+    assert analyzer.data is previous
+    assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", AGE_FIELDS)
+def test_header_only_chunk_does_not_change_valid_rows(tmp_path, name):
+    _write_chunks(tmp_path)
+    analyzer = UIDAIAnalyzer(tmp_path)
+    expected = analyzer.load_all_datasets()[name]
+    folder = tmp_path / "data/raw" / f"api_data_aadhar_{name}"
+    header = (folder / "part1.csv").read_text().splitlines()[0]
+    _write_csv(folder / "part0.csv", header, [])
+    pd.testing.assert_frame_equal(analyzer.load_all_datasets()[name], expected)
+
+
+def test_header_only_chunk_still_requires_all_columns(tmp_path):
+    _write_chunks(tmp_path)
+    chunk = tmp_path / "data/raw/api_data_aadhar_enrolment/part0.csv"
+    _write_csv(chunk, "date,state", [])
+    with pytest.raises(ValueError, match="part0.csv: missing columns"):
+        UIDAIAnalyzer(tmp_path).load_all_datasets()

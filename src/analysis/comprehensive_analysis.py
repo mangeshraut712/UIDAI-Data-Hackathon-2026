@@ -78,7 +78,10 @@ class UIDAIAnalyzer:
             dtypes.update(dict.fromkeys(fields, 'string'))
             chunks = []
             total = 0
-            for file in sorted(directory.glob('*.csv')):
+            files = sorted(directory.glob('*.csv'))
+            if not files:
+                raise ValueError(f"{directory.name}: no CSV files found")
+            for file in files:
                 source = f"{directory.name}/{file.name}"
                 required = ['date', *dtypes]
                 # Read the header as data before pandas renames duplicate columns.
@@ -102,6 +105,9 @@ class UIDAIAnalyzer:
                 missing = set(required).difference(df.columns)
                 if missing:
                     raise ValueError(f"{source}: missing columns {sorted(missing)}")
+                # A valid header-only chunk must not change other chunks' dtypes.
+                if df.empty:
+                    continue
                 df = df.loc[:, required]
                 # Daily grouping silently excludes NaT even when totals include the row.
                 dates = pd.to_datetime(df['date'], format='%d-%m-%Y', errors='coerce')
@@ -125,6 +131,8 @@ class UIDAIAnalyzer:
                     df = df.astype(dict.fromkeys(fields, 'int32'))
                 chunks.append(df)
                 print(f"   Loaded {file.name}: {len(df):,} rows")
+            if not chunks:
+                raise ValueError(f"{directory.name}: no data rows across CSV chunks")
             datasets[name] = pd.concat(chunks, ignore_index=True)
             print(f"\n Total {name.title()} Records: {len(datasets[name]):,}")
 

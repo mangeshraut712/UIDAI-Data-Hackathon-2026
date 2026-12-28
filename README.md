@@ -154,7 +154,9 @@ UIDAI Data Hackathon 2026/
 Each raw CSV chunk must contain exactly one `date`, `state`, `district`,
 `pincode` and each age count required for its dataset. The comprehensive
 loader reports the file and repeated fields if a required header occurs
-more than once. Extra metadata columns are ignored.
+more than once. Extra metadata columns are ignored. Each dataset needs at
+least one data row across its CSV files. The loader checks the headers of
+empty chunks and skips them when combining rows. Recorded zeros count as data.
 
 For joined DataFrames, `handle_missing_values` fills each column independently
 even when labels repeat. Median filling skips nonnumeric columns. Mode filling

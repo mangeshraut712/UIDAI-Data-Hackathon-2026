@@ -232,7 +232,8 @@ Chart 11 uses age shares and log enrolment totals. If fewer than two distinct pr
 
 ### 6. Time Series Forecast
 When regenerated, charts 01 and 06 show centered moving averages only for
-complete calendar windows. The 30-day window covers 15 days before the
+complete calendar windows. Observations on the same date are summed first.
+The 30-day window covers 15 days before the
 plotted date through 14 days after it. The advanced forecast returns a
 trailing seven-day mean. Missing days leave gaps in these averages, while
 recorded zeros count as observations.

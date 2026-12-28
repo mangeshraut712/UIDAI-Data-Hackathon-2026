@@ -270,7 +270,8 @@ class AdvancedAnalytics:
         print("="*60)
         
         # Daily aggregation
-        daily = self.df_enrol.groupby('date')['total'].sum().sort_index()
+        days = pd.to_datetime(self.df_enrol['date']).dt.normalize()
+        daily = self.df_enrol.groupby(days)['total'].sum().sort_index()
         
         # Decomposition
         from statsmodels.tsa.seasonal import seasonal_decompose

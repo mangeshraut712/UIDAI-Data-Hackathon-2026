@@ -86,3 +86,18 @@ def test_centered_means_require_complete_calendar_windows(chart, tmp_path, metho
     line = next(line for line in trend.lines if line.get_label() == label)
     expected = series.asfreq("D").rolling(width, center=True).mean().loc[dates]
     np.testing.assert_allclose(line.get_ydata(), expected, equal_nan=True)
+
+
+@pytest.mark.parametrize("method", ["create_temporal_analysis", "create_forecast_analysis"])
+def test_multiple_observations_cannot_fill_a_missing_day(chart, tmp_path, method):
+    dates = pd.date_range("2025-03-01", periods=7).delete(2)
+    data = pd.DataFrame({"date": dates.insert(1, dates[0] + pd.Timedelta(hours=12)),
+                         "total": [40, 60, 100, 100, 100, 100, 100]})
+    view = PremiumVisualizations.__new__(PremiumVisualizations)
+    view.output_dir = tmp_path
+    view.df_enrol = view.df_demo = view.df_bio = data
+    getattr(view, method)()
+    axes = chart.figures[-1].axes
+    for axis in axes if method == "create_temporal_analysis" else axes[:1]:
+        np.testing.assert_array_equal(axis.lines[0].get_ydata(), [100] * 6)
+    assert np.isnan(axes[0].lines[1].get_ydata()).all()

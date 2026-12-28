@@ -57,6 +57,11 @@ plt.rcParams.update({
 })
 
 
+def _daily_totals(frame):
+    days = pd.to_datetime(frame['date']).dt.normalize()
+    return frame.groupby(days)['total'].sum().reset_index()
+
+
 class PremiumVisualizations:
     """Generate award-winning visualizations for UIDAI Hackathon"""
     
@@ -98,7 +103,7 @@ class PremiumVisualizations:
                      fontsize=18, fontweight='bold', color=COLORS['dark'], y=0.98)
         
         # 1. Enrolment trends
-        daily_enrol = self.df_enrol.groupby('date')['total'].sum().reset_index()
+        daily_enrol = _daily_totals(self.df_enrol)
         ax1 = axes[0]
         ax1.fill_between(daily_enrol['date'], daily_enrol['total'], 
                         alpha=0.3, color=COLORS['primary'])
@@ -114,7 +119,7 @@ class PremiumVisualizations:
         ax1.set_facecolor('#f8f9fa')
         
         # 2. Demographic updates
-        daily_demo = self.df_demo.groupby('date')['total'].sum().reset_index()
+        daily_demo = _daily_totals(self.df_demo)
         ax2 = axes[1]
         ax2.fill_between(daily_demo['date'], daily_demo['total'], 
                         alpha=0.3, color=COLORS['secondary'])
@@ -127,7 +132,7 @@ class PremiumVisualizations:
         ax2.set_facecolor('#f8f9fa')
         
         # 3. Biometric updates
-        daily_bio = self.df_bio.groupby('date')['total'].sum().reset_index()
+        daily_bio = _daily_totals(self.df_bio)
         ax3 = axes[2]
         ax3.fill_between(daily_bio['date'], daily_bio['total'], 
                         alpha=0.3, color=COLORS['accent'])
@@ -479,7 +484,7 @@ class PremiumVisualizations:
                      fontsize=18, fontweight='bold', color=COLORS['dark'], y=0.98)
         
         # Prepare data
-        daily = self.df_enrol.groupby('date')['total'].sum().reset_index()
+        daily = _daily_totals(self.df_enrol)
         daily = daily.sort_values('date')
         
         # 1. Historical trends with forecast

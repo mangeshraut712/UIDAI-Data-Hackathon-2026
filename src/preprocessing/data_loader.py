@@ -536,20 +536,30 @@ def _parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
             continue
         if not any(isinstance(v, Fraction) for v in values):
             continue
+        # All-null chunks have no median and must remain null after concatenation.
+        converted = []
         for row, value in values.items():
-            if isinstance(value, (int, np.integer)):
+            if pd.api.types.is_scalar(value) and pd.isna(value):
+                converted.append(None)
                 continue
-            if isinstance(value, Fraction) and value.denominator == 2:
+            if isinstance(value, (int, np.integer)):
+                converted.append(Decimal(int(value)))
+                continue
+            # Smaller integer chunks use Float64 for exact half medians.
+            if isinstance(value, (float, np.floating)) and abs(value) <= 2**53:
+                numerator, denominator = value.as_integer_ratio()
+                if denominator in (1, 2):
+                    value = Fraction(numerator, denominator)
+            if isinstance(value, Fraction) and value.denominator in (1, 2):
+                # Construct directly to avoid decimal context rounding.
+                converted.append(Decimal(f"{5 * value.numerator}e-1")
+                                 if value.denominator == 2 else Decimal(value.numerator))
                 continue
             raise ValueError(
                 f"Unsupported value in column {name!r} at row {row!r}: "
                 "expected integers or exact half-integer medians"
             )
-        # n/2 = (5*n) * 10^-1. Construct directly to avoid context rounding.
-        out[name] = values.map(
-            lambda v: Decimal(f"{5 * v.numerator}e-1")
-            if isinstance(v, Fraction) else Decimal(int(v))
-        )
+        out[name] = converted
     return out
 
 

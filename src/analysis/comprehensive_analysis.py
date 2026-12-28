@@ -420,31 +420,33 @@ class UIDAIAnalyzer:
 
         # Insight 4: District-level Hotspots
         print("\n INSIGHT 4: District Hotspots for Targeted Intervention")
-        district_enrol = df_enrol.groupby(['state', 'district'])['total'].sum().sort_values(ascending=False).head(15)
-        print("   Top 15 districts by enrolment (potential infrastructure strain):")
+        district_enrol = (
+            df_enrol.groupby(['state', 'district'], observed=True)['total']
+            .sum().sort_values(ascending=False).head(15)
+        )
+        print("   Up to 15 observed districts by enrolment:")
         for (state, district), count in district_enrol.items():
             print(f"      {district:20s}, {state:20s} -> {count:>8,}")
         
         # Insight 5: Pincode-level Micro Analysis
         print("\n INSIGHT 5: Pincode-Level Micro Patterns")
-        pincode_analysis = df_enrol.groupby('pincode').agg({
-            'total': 'sum',
-            'age_0_5': 'sum',
-            'age_5_17': 'sum',
-            'age_18_greater': 'sum',
-            'date': 'nunique'  # distinct days with activity (a day can have many rows)
-        }).rename(columns={'date': 'active_days'})
-        
-        # High volume, low frequency pincodes (potential mobile unit targets)
+        df_enrol['active_date'] = df_enrol['date'].dt.normalize()
+        pincode_analysis = df_enrol.groupby('pincode', observed=True).agg(
+            total=('total', 'sum'),
+            active_days=('active_date', 'nunique'),
+        )
+
         high_vol_low_freq = pincode_analysis[
             (pincode_analysis['total'] > pincode_analysis['total'].quantile(0.75)) &
             (pincode_analysis['active_days'] < pincode_analysis['active_days'].quantile(0.25))
         ]
         
-        print(f"   Found {len(high_vol_low_freq)} pincodes with high volume but low frequency")
-        print(f"   -> These areas need permanent enrolment centers, not mobile units")
-        insights.append(f"{len(high_vol_low_freq)} pincodes need permanent infrastructure")
-        
+        count = len(high_vol_low_freq)
+        unit = "pincode" if count == 1 else "pincodes"
+        message = f"{count} {unit} with high enrolment volume and few active days"
+        print(f"   {message}")
+        insights.append(message)
+
         self.insights.extend(insights)
         
         return insights

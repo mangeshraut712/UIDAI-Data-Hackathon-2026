@@ -64,6 +64,14 @@ def _daily_totals(frame):
     return frame.groupby(days)['total'].sum().reset_index()
 
 
+def _isolated_markers(rolling):
+    """A single complete window between gaps has no line segment to draw."""
+    valid = rolling.notna()
+    isolated = valid & ~valid.shift(1, fill_value=False) & ~valid.shift(-1, fill_value=False)
+    positions = np.flatnonzero(isolated).tolist()
+    return dict(marker='o', markersize=5, markevery=positions) if positions else {}
+
+
 class PremiumVisualizations:
     """Generate award-winning visualizations for UIDAI Hackathon"""
     
@@ -111,7 +119,8 @@ class PremiumVisualizations:
                 color=COLORS['primary'], linewidth=2, label='Daily Enrolments')
         rolling = daily_enrol.rolling('7D', on='date', center=True, min_periods=7)['total'].mean()
         ax1.plot(daily_enrol['date'], rolling, 
-                color=COLORS['secondary'], linewidth=2.5, linestyle='--', label='7-Day Average')
+                color=COLORS['secondary'], linewidth=2.5, linestyle='--', label='7-Day Average',
+                **_isolated_markers(rolling))
         ax1.set_title('New Enrolment Trends', fontsize=14, fontweight='bold', pad=10)
         ax1.set_ylabel('Daily Enrolments', fontsize=11)
         ax1.legend(loc='upper right', frameon=True, fancybox=True, shadow=True)
@@ -483,9 +492,11 @@ class PremiumVisualizations:
         # Keep the existing even-width alignment: 15 days before through 14 after.
         rolling_30 = daily.rolling('30D', on='date', center=True, min_periods=30, closed='left')['total'].mean()
         ax1.plot(daily['date'], rolling_7, color=COLORS['secondary'], 
-                linewidth=2, label='7-Day Moving Avg')
+                linewidth=2, label='7-Day Moving Avg',
+                **_isolated_markers(rolling_7))
         ax1.plot(daily['date'], rolling_30, color=COLORS['accent'], 
-                linewidth=2.5, label='30-Day Moving Avg')
+                linewidth=2.5, label='30-Day Moving Avg',
+                **_isolated_markers(rolling_30))
         
         # Simple linear forecast
         recent = daily.tail(30)

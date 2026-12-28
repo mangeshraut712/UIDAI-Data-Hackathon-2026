@@ -62,7 +62,7 @@ def create_premium_infographic():
     age_18_plus = df_enrol['age_18_greater'].sum()
     
     # Top 10 states
-    top_states = df_enrol.groupby('state')['total'].sum().nlargest(10)
+    top_states = df_enrol.groupby('state', observed=True)['total'].sum().nlargest(10)
     
     # Create figure with high DPI
     fig = plt.figure(figsize=(16, 22), facecolor=COLORS['bg_surface'])

@@ -164,7 +164,7 @@ class PremiumVisualizations:
         dfs = [self.df_enrol, self.df_demo, self.df_bio]
         
         for idx, (ax, df, color, title) in enumerate(zip(axes, dfs, colors, titles)):
-            state_data = df.groupby('state')['total'].sum().nlargest(15).sort_values()
+            state_data = df.groupby('state', observed=True)['total'].sum().nlargest(15).sort_values()
             
             # Create gradient bars
             bars = ax.barh(range(len(state_data)), state_data.values, color=color, alpha=0.85)
@@ -239,8 +239,8 @@ class PremiumVisualizations:
         
         # 3. Top 10 states comparison (grouped bar)
         ax3 = fig.add_subplot(gs[1, :])
-        top_states = self.df_enrol.groupby('state')['total'].sum().nlargest(10).index
-        state_age = self.df_enrol[self.df_enrol['state'].isin(top_states)].groupby('state').agg({
+        top_states = self.df_enrol.groupby('state', observed=True)['total'].sum().nlargest(10).index
+        state_age = self.df_enrol[self.df_enrol['state'].isin(top_states)].groupby('state', observed=True).agg({
             'age_0_5': 'sum', 'age_5_17': 'sum', 'age_18_greater': 'sum'
         }).loc[top_states]
         
@@ -280,9 +280,10 @@ class PremiumVisualizations:
         
         # 1. Child enrolment gap analysis
         ax1 = fig.add_subplot(gs[0, 0])
-        state_child = self.df_enrol.groupby('state').agg({
+        state_child = self.df_enrol.groupby('state', observed=True).agg({
             'age_0_5': 'sum', 'total': 'sum'
         })
+        state_child = state_child.loc[state_child['total'] > 0].copy()
         state_child['pct'] = state_child['age_0_5'] / state_child['total'] * 100
         state_child = state_child.sort_values('pct', kind='stable')
         low_child = state_child['pct'].head(15)
@@ -302,7 +303,7 @@ class PremiumVisualizations:
         
         # 2. Infrastructure hotspots
         ax2 = fig.add_subplot(gs[0, 1])
-        district_load = self.df_enrol.groupby(['state', 'district'])['total'].sum()
+        district_load = self.df_enrol.groupby(['state', 'district'], observed=True)['total'].sum()
         top_districts = district_load.nlargest(15).sort_values()
         
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_districts)))
@@ -572,15 +573,17 @@ class PremiumVisualizations:
         fig, ax = plt.subplots(figsize=(12, 10), facecolor='white')
         
         # Prepare state-level metrics
-        state_metrics = self.df_enrol.groupby('state').agg({
+        state_metrics = self.df_enrol.groupby('state', observed=True).agg({
             'total': 'sum', 'age_0_5': 'sum', 'age_5_17': 'sum', 'age_18_greater': 'sum'
         })
         
-        demo_totals = self.df_demo.groupby('state')['total'].sum()
-        bio_totals = self.df_bio.groupby('state')['total'].sum()
+        demo_totals = self.df_demo.groupby('state', observed=True)['total'].sum()
+        bio_totals = self.df_bio.groupby('state', observed=True)['total'].sum()
         
-        state_metrics['demo_updates'] = state_metrics.index.map(demo_totals).fillna(0)
-        state_metrics['bio_updates'] = state_metrics.index.map(bio_totals).fillna(0)
+        # Use the same observed state intersection as the dashboard.
+        state_metrics = pd.concat([
+            state_metrics, demo_totals.rename('demo_updates'), bio_totals.rename('bio_updates')
+        ], axis=1, join='inner')
         
         # Calculate percentages
         state_metrics['child_pct'] = state_metrics['age_0_5'] / state_metrics['total'] * 100
@@ -595,14 +598,19 @@ class PremiumVisualizations:
         # Create heatmap
         mask = np.triu(np.ones_like(corr_matrix, dtype=bool), k=1)
         
-        cmap = sns.diverging_palette(250, 10, as_cmap=True)
-        sns.heatmap(corr_matrix, mask=mask, annot=True, fmt='.2f', 
-                   cmap=cmap, center=0, vmin=-1, vmax=1,
-                   square=True, linewidths=2, linecolor='white',
-                   cbar_kws={'shrink': 0.8, 'label': 'Correlation'},
-                   annot_kws={'size': 12, 'fontweight': 'bold'},
-                   xticklabels=corr_labels, yticklabels=corr_labels, ax=ax)
-        
+        if len(state_metrics) < 2:
+            ax.set_axis_off()
+            ax.text(0.5, 0.5, 'Correlations require at least two shared states',
+                    ha='center', va='center', transform=ax.transAxes)
+        else:
+            cmap = sns.diverging_palette(250, 10, as_cmap=True)
+            sns.heatmap(corr_matrix, mask=mask, annot=True, fmt='.2f',
+                       cmap=cmap, center=0, vmin=-1, vmax=1,
+                       square=True, linewidths=2, linecolor='white',
+                       cbar_kws={'shrink': 0.8, 'label': 'Correlation'},
+                       annot_kws={'size': 12, 'fontweight': 'bold'},
+                       xticklabels=corr_labels, yticklabels=corr_labels, ax=ax)
+
         ax.set_title('Correlation Matrix: State-Level Metrics', 
                     fontsize=16, fontweight='bold', pad=20)
         
@@ -621,7 +629,7 @@ class PremiumVisualizations:
         
         # 1. Enrolment heat by state (sorted)
         ax1 = axes[0]
-        state_totals = self.df_enrol.groupby('state')['total'].sum().sort_values()
+        state_totals = self.df_enrol.groupby('state', observed=True)['total'].sum().sort_values()
         
         colors = plt.cm.Blues(np.linspace(0.3, 0.9, len(state_totals)))
         bars = ax1.barh(range(len(state_totals)), state_totals.values, color=colors)
@@ -640,9 +648,10 @@ class PremiumVisualizations:
         
         # 2. Child enrolment percentage
         ax2 = axes[1]
-        state_child = self.df_enrol.groupby('state').agg({
+        state_child = self.df_enrol.groupby('state', observed=True).agg({
             'age_0_5': 'sum', 'total': 'sum'
         })
+        state_child = state_child.loc[state_child['total'] > 0].copy()
         state_child['pct'] = state_child['age_0_5'] / state_child['total'] * 100
         state_child = state_child.sort_values('pct', kind='stable')
         
@@ -650,14 +659,19 @@ class PremiumVisualizations:
         bars = ax2.barh(range(len(state_child)), state_child['pct'].values, color=colors)
         
         # National average line
-        national_avg = self.df_enrol['age_0_5'].sum() / self.df_enrol['total'].sum() * 100
-        ax2.axvline(national_avg, color='red', linestyle='--', linewidth=2, label=f'National Avg: {national_avg:.1f}%')
+        total = self.df_enrol['total'].sum()
+        if total > 0:
+            national_avg = self.df_enrol['age_0_5'].sum() / total * 100
+            ax2.axvline(national_avg, color='red', linestyle='--', linewidth=2,
+                        label=f'National Avg: {national_avg:.1f}%')
+            ax2.legend(loc='lower right', frameon=True, fancybox=True)
+        else:
+            ax2.text(0.5, 0.5, 'No positive enrolments', ha='center', transform=ax2.transAxes)
         
         ax2.set_yticks(range(len(state_child)))
         ax2.set_yticklabels(state_child['pct'].index, fontsize=8)
         ax2.set_xlabel('Child Enrolment % (0-5 years)', fontsize=11)
         ax2.set_title('Child Enrolment by State', fontsize=14, fontweight='bold', pad=15)
-        ax2.legend(loc='lower right', frameon=True, fancybox=True)
         ax2.set_facecolor('#fafafa')
         ax2.grid(True, axis='x', alpha=0.3)
         
@@ -717,7 +731,7 @@ class PremiumVisualizations:
         
         # Top 10 states bar chart
         ax1 = fig.add_axes([0.08, 0.35, 0.84, 0.22])
-        top_states = self.df_enrol.groupby('state')['total'].sum().nlargest(10).sort_values()
+        top_states = self.df_enrol.groupby('state', observed=True)['total'].sum().nlargest(10).sort_values()
         
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_states)))
         bars = ax1.barh(range(len(top_states)), top_states.values, color=colors)

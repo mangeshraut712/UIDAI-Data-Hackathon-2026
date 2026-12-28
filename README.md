@@ -259,6 +259,11 @@ When regenerated, chart 06 projects 30 days from the last observed count using t
 ![Time Series Forecast](visualizations/charts/06_time_series_forecast.png)
 
 ### 7. Correlation Matrix
+
+Regenerated chart 07 compares states observed in all three source tables.
+A missing update record does not imply zero updates. State volume charts
+retain observed zeros, while age shares require positive enrolments.
+
 ![Correlation Matrix](visualizations/charts/07_advanced_correlation.png)
 
 ### 9. India State Analysis

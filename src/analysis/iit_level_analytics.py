@@ -151,6 +151,7 @@ class IITLevelAnalytics:
             return {
                 'state_stats': state_stats,
                 'excluded_states': excluded,
+                'status': 'unavailable',
                 'pca_variance': None,
                 'reason': reason,
             }
@@ -234,6 +235,7 @@ class IITLevelAnalytics:
         return {
             'state_stats': state_stats,
             'excluded_states': excluded,
+            'status': 'available',
             'pca_variance': pca.explained_variance_ratio_
         }
     

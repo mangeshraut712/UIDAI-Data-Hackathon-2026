@@ -22,6 +22,7 @@ def test_embedding_excludes_only_observed_zero_totals(tmp_path):
     assert result["excluded_states"] == ["F"]
     assert set(stats["state"]) == set("ABCDE")
     assert np.isfinite(stats[["tsne_1", "tsne_2"]].to_numpy()).all()
+    assert result["status"] == "available"
     assert np.isfinite(result["pca_variance"]).all()
     assert (tmp_path / "11_tsne_pca_states.png").stat().st_size > 0
 
@@ -34,6 +35,7 @@ def test_unavailable_embedding_does_not_block_other_analyses(tmp_path, monkeypat
     for method in ("prophet_style_forecast", "monte_carlo_impact_simulation", "neural_network_predictor"):
         monkeypatch.setattr(obj, method, lambda: "ran")
     result = obj.run_all()
+    assert result["tsne"]["status"] == "unavailable"
     assert result["tsne"]["reason"]
     assert result["tsne"]["pca_variance"] is None
     assert not (tmp_path / "11_tsne_pca_states.png").exists()

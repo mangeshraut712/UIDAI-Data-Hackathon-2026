@@ -195,6 +195,7 @@ python src/visualization/interactive_dashboard.py
 ```
 
 Dashboard state charts use only states observed in their source tables.
+The treemap and age sunburst distinguish a recorded total of zero from missing state labels.
 The update ranking requires both an enrolment and a demographic record
 with positive total enrolments. A recorded zero for updates remains visible.
 Correlations use states shared by all three tables.

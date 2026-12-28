@@ -95,6 +95,15 @@ class ModernDashboard2026:
         
         return fig
     
+    @staticmethod
+    def _empty_area_chart(title, height, message):
+        fig = go.Figure()
+        fig.update_layout(title=title, height=height, template='plotly_white')
+        fig.add_annotation(text=message, x=0.5, y=0.5, xref='paper', yref='paper', showarrow=False)
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(visible=False)
+        return fig
+
     def create_treemap(self):
         """Modern hierarchical treemap"""
         print("Creating geographic treemap...")
@@ -103,11 +112,16 @@ class ModernDashboard2026:
         state_data = self.df_enrol.groupby('state', observed=True)['total'].sum().reset_index()
         state_data = state_data.sort_values('total', ascending=False).head(25)
         
+        title = '<b>Geographic Distribution by State</b>'
+        if state_data.empty or state_data['total'].max() == 0:
+            message = 'No observed states for geographic distribution' if state_data.empty else '0 enrolments across observed states'
+            return self._empty_area_chart(title, 600, message)
+
         fig = px.treemap(
             state_data,
             path=['state'],
             values='total',
-            title='<b>Geographic Distribution by State</b>',
+            title=title,
             color='total',
             hover_data={'total': ':,'}
         )
@@ -352,12 +366,10 @@ class ModernDashboard2026:
         state_age['total_age'] = state_age['age_0_5'] + state_age['age_5_17'] + state_age['age_18_greater']
         state_age = state_age.nlargest(15, 'total_age')
         
-        if state_age.empty:
-            fig = go.Figure()
-            fig.add_annotation(text='No observed states for age distribution', showarrow=False)
-            fig.update_xaxes(visible=False)
-            fig.update_yaxes(visible=False)
-            return fig
+        title = '<b>Age Distribution by State</b>'
+        if state_age.empty or state_age['total_age'].max() == 0:
+            message = 'No observed states for age distribution' if state_age.empty else '0 enrolments across observed age groups'
+            return self._empty_area_chart(title, 700, message)
 
         # Create data for sunburst
         data = []
@@ -373,7 +385,7 @@ class ModernDashboard2026:
             df_sun,
             path=['age_group', 'state'],
             values='value',
-            title='<b>Age Distribution by State</b>',
+            title=title,
             color='age_group',
             color_discrete_map={
                 '0-5 years': PRIMARY_COLOR,

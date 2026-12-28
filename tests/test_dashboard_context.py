@@ -7,10 +7,14 @@ from plotly.offline import get_plotlyjs, get_plotlyjs_version
 from src.visualization.interactive_dashboard import ModernDashboard2026
 
 
+@pytest.mark.parametrize('has_overview', [True, False])
 @pytest.mark.parametrize('children', [10, 80])
-def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, children, monkeypatch):
+def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, children, monkeypatch, has_overview):
     dashboard = ModernDashboard2026.__new__(ModernDashboard2026)
-    dashboard.output_dir = tmp_path
+    dashboard.output_dir = tmp_path / "visualizations" / "interactive"
+    dashboard.output_dir.mkdir(parents=True)
+    if has_overview:
+        (tmp_path / "index.html").write_text("Study overview", encoding="utf-8")
     dashboard.df_enrol = pd.DataFrame([
         (date, state, n * children, 0, n * (100 - children), n * 100)
         for date in pd.date_range('2026-01-01', periods=14)
@@ -38,10 +42,15 @@ def test_dashboard_describes_enrolments_and_separates_study_estimates(tmp_path, 
 
     monkeypatch.setattr(path_type, "write_text", ascii_default)
     dashboard.create_dashboard()
-    html = (tmp_path / 'dashboard.html').read_text(encoding='utf-8')
+    html = (dashboard.output_dir / 'dashboard.html').read_text(encoding='utf-8')
     assert html.count(get_plotlyjs()) == 1
     assert f"powered by Plotly.js {get_plotlyjs_version()}." in html
-    assert "← Analysis overview" in html
+    if has_overview:
+        assert '<a href="../../index.html">← Analysis overview</a>' in html
+    else:
+        assert '../../index.html' not in html
+        assert '<a href="#enrolment-dynamics">Jump to charts</a>' in html
+        assert html.count('id="enrolment-dynamics"') == 1
     assert 'Original study estimates' in html
     assert 'Stacked bars' in html
     assert 'up to five states' in html

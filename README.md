@@ -443,7 +443,7 @@ _Analysis pipeline from raw data to dashboards and report outputs._
 
 Run `npm ci` and `npm run test:tester-army` with Node 22.12+ and Python dependencies from `requirements.txt`. Seven official e2e SDK CLI journeys run the real Python pipeline using disposable synthetic aggregate inputs. See [flow inventory and verification limits](docs/TESTER_ARMY.md).
 
-Select a data workspace explicitly: `python3 run_analysis.py --base-dir /path/to/workspace`. To run only selected stages, append `--modules comprehensive_analysis generate_infographic interactive_dashboard`. Use `--timeout SECONDS` to set a positive per-module deadline (default 600). The default workspace is the current directory.
+Select a data workspace explicitly: `python3 run_analysis.py --base-dir /path/to/workspace`. To run only selected stages, append `--modules comprehensive_analysis generate_infographic interactive_dashboard`. Use `--timeout SECONDS` to set a positive per-module deadline (default 600). The default workspace is the current directory. The dashboard links to the workspace’s `index.html` if present. Otherwise, its navigation link jumps to the first chart section.
 
 If a requested `comprehensive_analysis` refresh fails, the summary marks downstream stages as `SKIPPED` and the command exits with status 1. To render an existing set of processed tables intentionally, run with `--modules interactive_dashboard` alone.
 

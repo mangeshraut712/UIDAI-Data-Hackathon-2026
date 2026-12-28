@@ -151,6 +151,11 @@ UIDAI Data Hackathon 2026/
 - Python 3.12 or higher
 - pip package manager
 
+Each raw CSV chunk must contain exactly one `date`, `state`, `district`,
+`pincode` and each age count required for its dataset. The comprehensive
+loader reports the file and repeated fields if a required header occurs
+more than once. Extra metadata columns are ignored.
+
 ### Installation
 
 ```bash

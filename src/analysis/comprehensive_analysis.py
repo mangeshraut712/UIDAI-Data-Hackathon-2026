@@ -80,6 +80,18 @@ class UIDAIAnalyzer:
             total = 0
             for file in sorted(directory.glob('*.csv')):
                 source = f"{directory.name}/{file.name}"
+                required = ['date', *dtypes]
+                # Read the header as data before pandas renames duplicate columns.
+                # A literal suffix such as ".1" is valid extra metadata.
+                try:
+                    header = pd.read_csv(
+                        file, header=None, nrows=1, dtype=str, na_filter=False
+                    ).iloc[0].tolist()
+                except ValueError as error:
+                    raise ValueError(f"{source}: {error}") from error
+                duplicates = [field for field in required if header.count(field) > 1]
+                if duplicates:
+                    raise ValueError(f"{source}: duplicate required columns {duplicates}")
                 # Project only after parsing: usecols can discard an extra count.
                 try:
                     df = pd.read_csv(file, dtype=dtypes)
@@ -87,7 +99,6 @@ class UIDAIAnalyzer:
                     raise ValueError(f"{source}: {error}") from error
                 if not isinstance(df.index, pd.RangeIndex):
                     raise ValueError(f"{source}: more fields than headers")
-                required = ['date', *dtypes]
                 missing = set(required).difference(df.columns)
                 if missing:
                     raise ValueError(f"{source}: missing columns {sorted(missing)}")

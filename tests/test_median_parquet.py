@@ -30,3 +30,24 @@ def test_exact_median_survives_default_export(tmp_path, dtype, left):
     pd.testing.assert_frame_equal(result.drop(columns="count"), pd.read_parquet(control))
     pd.testing.assert_frame_equal(filled, original)
     assert isinstance(filled["count"].iloc[1], Fraction)
+
+
+@pytest.mark.parametrize("bad", [Fraction(1, 3), "unknown"])
+def test_unsupported_fraction_column_names_problem(tmp_path, bad):
+    frame = pd.DataFrame({"count": [Fraction(3, 2), bad]})
+    with pytest.raises(ValueError, match="Unsupported value in column .*count"):
+        save_processed_data(frame, tmp_path / "bad.parquet")
+
+
+@pytest.mark.parametrize(("kind", "ext"), [("csv", "csv"), ("excel", "xlsx")])
+def test_non_parquet_exports_keep_native_fraction_behavior(tmp_path, kind, ext):
+    frame = pd.DataFrame({"count": [1, Fraction(3, 2), 2]})
+    original = frame.copy()
+    path = tmp_path / f"out.{ext}"
+    save_processed_data(frame, path, format=kind)
+    if kind == "csv":
+        assert path.read_text().splitlines() == ["count", "1", "3/2", "2"]
+    else:
+        assert pd.read_excel(path)["count"].tolist() == [1, "3/2", 2]
+    pd.testing.assert_frame_equal(frame, original)
+    assert isinstance(frame["count"].iloc[1], Fraction)

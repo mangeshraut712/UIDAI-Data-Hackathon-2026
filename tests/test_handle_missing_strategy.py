@@ -33,3 +33,8 @@ def test_fill_zero_preserves_unknown_locations_and_dates(dtype):
     result = handle_missing_values(frame, strategy="fill_zero")
     pd.testing.assert_frame_equal(result, expected)
     pd.testing.assert_frame_equal(frame, original)
+
+
+def test_fill_zero_keeps_object_typed_counts_unchanged():
+    frame = pd.DataFrame({"count": pd.Series([1, None], dtype=object)})
+    pd.testing.assert_frame_equal(handle_missing_values(frame, "fill_zero"), frame)

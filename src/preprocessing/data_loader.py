@@ -285,7 +285,8 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = 'report') -> pd.Data
     """
     Handle missing values with various strategies
 
-    fill_zero fills only numeric values. Unknown labels, flags, dates and
+    fill_zero fills only numeric dtypes. Object columns, even when they
+    contain numbers, are left unchanged. Unknown labels, flags, dates and
     durations stay missing.
 
     For nullable integer columns, fill_median keeps the integer dtype for
@@ -486,12 +487,20 @@ def _parquet_frame(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy(deep=False)
     for name in df.select_dtypes(include="object"):
         values = df[name]
+        # Use pandas' compiled inference for ordinary label columns.
+        if pd.api.types.infer_dtype(values, skipna=True) in {"string", "bytes", "integer", "empty"}:
+            continue
         if not any(isinstance(v, Fraction) for v in values):
             continue
-        if not all(isinstance(v, (int, np.integer)) or
-                   (isinstance(v, Fraction) and v.denominator == 2)
-                   for v in values):
-            continue
+        for row, value in values.items():
+            if isinstance(value, (int, np.integer)):
+                continue
+            if isinstance(value, Fraction) and value.denominator == 2:
+                continue
+            raise ValueError(
+                f"Unsupported value in column {name!r} at row {row!r}: "
+                "expected integers or exact half-integer medians"
+            )
         # n/2 = (5*n) * 10^-1. Construct directly to avoid context rounding.
         out[name] = values.map(
             lambda v: Decimal(f"{5 * v.numerator}e-1")

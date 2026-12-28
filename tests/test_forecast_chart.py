@@ -99,5 +99,34 @@ def test_multiple_observations_cannot_fill_a_missing_day(chart, tmp_path, method
     getattr(view, method)()
     axes = chart.figures[-1].axes
     for axis in axes if method == "create_temporal_analysis" else axes[:1]:
-        np.testing.assert_array_equal(axis.lines[0].get_ydata(), [100] * 6)
+        np.testing.assert_array_equal(axis.lines[0].get_ydata(), [100, 100, np.nan, 100, 100, 100, 100])
+        assert len(axis.collections[0].get_paths()) == 2
+        assert axis.lines[0].get_marker() == "o"
     assert np.isnan(axes[0].lines[1].get_ydata()).all()
+
+
+@pytest.mark.parametrize("method,label,width", [
+    ("create_temporal_analysis", "7-Day Average", 7),
+    ("create_forecast_analysis", "7-Day Moving Avg", 7),
+    ("create_forecast_analysis", "30-Day Moving Avg", 30),
+])
+def test_isolated_complete_windows_are_visible(chart, tmp_path, method, label, width):
+    dates = pd.date_range("2025-01-01", periods=2 * width + 1).delete(width)
+    view = PremiumVisualizations.__new__(PremiumVisualizations)
+    view.output_dir = tmp_path
+    view.df_enrol = view.df_demo = view.df_bio = pd.DataFrame({
+        "date": dates, "total": np.arange(len(dates)) ** 2,
+    })
+    getattr(view, method)()
+    figure = chart.figures[-1]
+    axis = figure.axes[0]
+    line = next(item for item in axis.lines if item.get_label() == label)
+    assert np.isfinite(line.get_ydata()).sum() == 2
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    canvas = FigureCanvasAgg(figure)
+    canvas.draw()
+    rendered = np.asarray(canvas.buffer_rgba()).copy()
+    line.set_visible(False)
+    canvas.draw()
+    assert np.any(rendered != np.asarray(canvas.buffer_rgba()))

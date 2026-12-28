@@ -1,0 +1,69 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.visualization.premium_visualizations import PremiumVisualizations, plt
+
+
+@pytest.fixture
+def chart(tmp_path, monkeypatch):
+    figures = []
+    monkeypatch.setattr(plt, "savefig", lambda *a, **kw: figures.append(plt.gcf()))
+
+    def plot(values, freq="D"):
+        view = PremiumVisualizations.__new__(PremiumVisualizations)
+        view.output_dir = tmp_path
+        dates = pd.date_range("2025-01-06", periods=len(values), freq=freq)
+        view.df_enrol = pd.DataFrame({"date": dates, "total": values})
+        view.create_forecast_analysis()
+        trend, weekly = figures[-1].axes
+        line = next(line for line in trend.lines if line.get_label() == "30-Day Forecast")
+        assert pd.Timestamp(line.get_xdata()[0]) == dates[-1] + pd.Timedelta(days=1)
+        return line.get_ydata(), weekly.texts[-1].get_text()
+
+    plot.figures = figures
+    yield plot
+    plt.close("all")
+
+
+@pytest.mark.parametrize("step", [-1, 0, 1])
+def test_trend_continues_from_last_day(chart, step):
+    values, _ = chart(100 + step * np.arange(30))
+    np.testing.assert_allclose(values, 100 + step * np.arange(30, 60))
+
+
+def test_sparse_dates_use_elapsed_days(chart):
+    values, _ = chart(100 + 2 * np.arange(14), freq="2D")
+    np.testing.assert_allclose(values, np.arange(127, 157))
+
+
+@pytest.mark.parametrize("weekday, weekend, label", [
+    (100, 50, "Shortfall: 100/week"),
+    (100, 0, "Shortfall: 200/week"),
+    (100, 150, "Surplus: 100/week"),
+    (0, 50, "Surplus: 100/week"),
+    (100, 100, "No weekend gap"),
+])
+def test_weekly_difference_uses_same_baseline(chart, weekday, weekend, label):
+    _, text = chart(([weekday] * 5 + [weekend] * 2) * 4)
+    assert label in text
+    assert "inf" not in text and "--" not in text and "+-" not in text
+
+
+def test_missing_weekend_is_not_zero(chart):
+    _, text = chart([100] * 10, freq="B")
+    assert "unavailable" in text
+
+
+def test_declining_forecast_stays_nonnegative(chart):
+    values, _ = chart([5, 3, 1])
+    np.testing.assert_array_equal(values, np.zeros(30))
+
+
+def test_weekend_surplus_note_clears_sunday_label(chart):
+    chart([100] * 5 + [150, 150])
+    figure = chart.figures[-1]
+    figure.canvas.draw()
+    labels = figure.axes[1].texts
+    note = labels[-1].get_bbox_patch().get_window_extent()
+    assert not any(note.overlaps(label.get_window_extent()) for label in labels[:-1])

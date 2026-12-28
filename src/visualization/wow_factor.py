@@ -115,16 +115,18 @@ class WowFactorVisualizations:
         ax1 = fig.add_subplot(gs[0, 0])
         top_states = state_stats.nlargest(10, 'total')
         colors = plt.cm.Blues(np.linspace(0.4, 0.9, len(top_states)))[::-1]
-        bars = ax1.barh(top_states['state'], top_states['total'] / 1e6, color=colors)
-        ax1.set_xlabel('Enrolments (Millions)', fontweight='bold')
+        bars = ax1.barh(top_states['state'], top_states['total'], color=colors)
+        ax1.set_xlabel('Enrolments', fontweight='bold')
         ax1.set_title('Top 10 States by Volume', fontweight='bold', fontsize=12)
         ax1.invert_yaxis()
-        
-        # Add value labels
-        for bar, val in zip(bars, top_states['total'] / 1e6):
-            ax1.text(val + 0.05, bar.get_y() + bar.get_height()/2, 
-                    f'{val:.2f}M', va='center', fontsize=9)
-        
+        # Leave room for labels without adding a fixed 50,000-enrolment offset.
+        largest = max(1, top_states['total'].max()) if len(top_states) else 1
+        ax1.set_xlim(0, largest * 1.6)
+        ax1.xaxis.set_major_locator(plt.MaxNLocator(nbins=4, integer=True))
+        for bar, val in zip(bars, top_states['total']):
+            ax1.annotate(f'{val:,}', (val, bar.get_y() + bar.get_height()/2),
+                         xytext=(4, 0), textcoords='offset points', va='center', fontsize=9)
+
         # 2. Child Enrolment Gap (Bar Chart)
         ax2 = fig.add_subplot(gs[0, 1])
         low_child = state_stats.loc[state_stats['total'] > 0].nsmallest(10, 'child_pct')
@@ -135,13 +137,16 @@ class WowFactorVisualizations:
         ax2.set_xlabel('Child (0-5) Enrolment %', fontweight='bold')
         ax2.set_title('States with Child Enrolment Gap', fontweight='bold', fontsize=12)
         ax2.invert_yaxis()
+        ax2.set_xlim(0, 100)
         ax2.legend(loc='lower right')
         
         # Add value labels
         for bar, val in zip(bars2, low_child['child_pct']):
-            ax2.text(val + 1, bar.get_y() + bar.get_height()/2, 
-                    f'{val:.1f}%', va='center', fontsize=9)
-        
+            inside = val >= 80
+            ax2.annotate(f'{val:.1f}%', (val, bar.get_y() + bar.get_height()/2),
+                         xytext=(-4 if inside else 4, 0), textcoords='offset points',
+                         ha='right' if inside else 'left', va='center', fontsize=9)
+
         # 3. Regional Distribution (Pie Chart)
         ax3 = fig.add_subplot(gs[0, 2])
         region_totals = {
@@ -158,8 +163,8 @@ class WowFactorVisualizations:
         
         wedges, texts, autotexts = ax3.pie(
             region_totals.values(), 
-            labels=region_totals.keys(),
-            autopct='%1.1f%%',
+            labels=[name if value else '' for name, value in region_totals.items()],
+            autopct=lambda pct: f'{pct:.1f}%' if pct else '',
             colors=colors_pie,
             explode=[0.05, 0.05, 0.05, 0.05, 0],
             shadow=True,
@@ -169,15 +174,17 @@ class WowFactorVisualizations:
         
         # 4. Monthly Trend
         ax4 = fig.add_subplot(gs[1, 0])
-        self.df_enrol['month'] = self.df_enrol['date'].dt.to_period('M')
-        monthly = self.df_enrol.groupby('month')['total'].sum()
+        months = self.df_enrol['date'].dt.to_period('M')
+        monthly = self.df_enrol.groupby(months)['total'].sum()
         
         x = range(len(monthly))
-        ax4.fill_between(x, monthly.values / 1e6, alpha=0.3, color=COLORS['primary'])
-        ax4.plot(x, monthly.values / 1e6, color=COLORS['primary'], linewidth=2, marker='o')
+        ax4.fill_between(x, monthly.values, alpha=0.3, color=COLORS['primary'])
+        ax4.plot(x, monthly.values, color=COLORS['primary'], linewidth=2, marker='o')
         ax4.set_xticks(x)
         ax4.set_xticklabels([str(m) for m in monthly.index], rotation=45, ha='right')
-        ax4.set_ylabel('Enrolments (Millions)', fontweight='bold')
+        ax4.set_ylabel('Enrolments', fontweight='bold')
+        ax4.yaxis.set_major_locator(plt.MaxNLocator(integer=True))
+        ax4.set_ylim(bottom=0)
         ax4.set_title('Monthly Enrolment Trend', fontweight='bold', fontsize=12)
         
         # 5. Age Distribution Donut
@@ -191,8 +198,8 @@ class WowFactorVisualizations:
         colors_age = [COLORS['primary'], COLORS['secondary'], COLORS['accent']]
         wedges, texts, autotexts = ax5.pie(
             age_totals.values(),
-            labels=age_totals.keys(),
-            autopct='%1.1f%%',
+            labels=[name if value else '' for name, value in age_totals.items()],
+            autopct=lambda pct: f'{pct:.1f}%' if pct else '',
             colors=colors_age,
             wedgeprops=dict(width=0.5),
             startangle=90
@@ -202,7 +209,7 @@ class WowFactorVisualizations:
         # Center circle for donut
         centre_circle = plt.Circle((0, 0), 0.35, fc='white')
         ax5.add_patch(centre_circle)
-        ax5.text(0, 0, f'{sum(age_totals.values())/1e6:.1f}M\nTotal', 
+        ax5.text(0, 0, f'{total:,}\nTotal',
                 ha='center', va='center', fontsize=12, fontweight='bold')
         
         # 6. Key Metrics Summary

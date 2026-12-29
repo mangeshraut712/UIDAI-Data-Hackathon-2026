@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from src.preprocessing.data_loader import data_quality_report
+from src.preprocessing.data_loader import data_quality_report, load_data
 
 
 def test_data_quality_report_handles_an_empty_frame():
@@ -53,4 +53,22 @@ def test_report_distinguishes_timestamps_durations_and_counts(arrow, capsys):
     assert "Datetime columns: 2" in console
     assert "Timedelta columns: 1" in console
     assert "Numeric columns: 1" in console
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_arrow_csv_identifiers_match_default_reader(tmp_path, capsys):
+    pytest.importorskip("pyarrow")
+
+    path = tmp_path / "districts.csv"
+    path.write_text("state,district,count\nGoa,North Goa,12\nGoa,South Goa,0\n")
+    expected = data_quality_report(load_data(path))
+    frame = load_data(path, dtype_backend="pyarrow")
+    before = frame.copy()
+    capsys.readouterr()
+
+    report = data_quality_report(frame)
+
+    assert report["categorical_columns"] == expected["categorical_columns"] == 2
+    assert report["numeric_columns"] == expected["numeric_columns"] == 1
+    assert "Categorical columns: 2" in capsys.readouterr().out
     pd.testing.assert_frame_equal(frame, before)

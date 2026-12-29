@@ -265,3 +265,28 @@ def test_state_filter_cannot_replace_a_dataset_with_no_usable_rows(tmp_path, nam
         analyzer.load_all_datasets()
     assert analyzer.data is previous
     assert "CLEANED SUCCESSFULLY" not in capsys.readouterr().out
+
+
+def test_district_padding_does_not_split_state_totals_across_chunks(tmp_path):
+    for name, fields in AGE_FIELDS.items():
+        folder = tmp_path / "data" / "raw" / f"api_data_aadhar_{name}"
+        folder.mkdir(parents=True)
+        header = "date,state,district,pincode," + ",".join(fields)
+        counts = ",".join(["3"] * len(fields))
+        _write_csv(folder / "one.csv", header, [
+            f"01-03-2025,Goa,North District,111111,{counts}",
+            f"01-03-2025,Assam,North District,222222,{counts}",
+        ])
+        _write_csv(folder / "two.csv", header, [
+            f'02-03-2025,Goa,"  North District\t",111111,{counts}',
+            f"02-03-2025,Goa,,333333,{counts}",
+        ])
+
+    analyzer = UIDAIAnalyzer(base_dir=tmp_path)
+    data = analyzer.load_all_datasets()
+    stats = analyzer.basic_statistics()
+    for name, frame in data.items():
+        assert stats[name]["districts"] == 2
+        assert frame["district"].isna().sum() == 1
+        totals = frame.groupby(["state", "district"], observed=True)[AGE_FIELDS[name][0]].sum()
+        assert totals.to_dict() == {("Goa", "North District"): 6, ("Assam", "North District"): 3}

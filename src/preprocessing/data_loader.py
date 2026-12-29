@@ -217,7 +217,11 @@ def data_quality_report(df: pd.DataFrame, name: str = "Dataset") -> Dict:
             pd.api.types.is_numeric_dtype(dtype) and not pd.api.types.is_bool_dtype(dtype)
             for dtype in df.dtypes
         ),
-        'categorical_columns': len(df.select_dtypes(include=['object', 'string', 'category']).columns),
+        # pandas 3's string selector misses ArrowDtype text from dtype_backend="pyarrow".
+        'categorical_columns': sum(
+            pd.api.types.is_string_dtype(dtype) or isinstance(dtype, pd.CategoricalDtype)
+            for dtype in df.dtypes
+        ),
         'datetime_columns': sum(dtype.kind == 'M' for dtype in df.dtypes),
         'timedelta_columns': sum(dtype.kind == 'm' for dtype in df.dtypes),
     }

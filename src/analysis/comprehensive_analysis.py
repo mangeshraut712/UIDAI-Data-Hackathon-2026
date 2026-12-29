@@ -111,6 +111,8 @@ class UIDAIAnalyzer:
                 if df.empty:
                     continue
                 df = df.loc[:, required]
+                # Padding in CSV labels must not split a district across chunks.
+                df['district'] = df['district'].astype('string').str.strip().astype('category')
                 # Daily grouping silently excludes NaT even when totals include the row.
                 dates = pd.to_datetime(df['date'], format='%d-%m-%Y', errors='coerce')
                 if dates.isna().any():
